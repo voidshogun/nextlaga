@@ -14,7 +14,7 @@ Any static host works — no build step. Serve the whole folder (keep `screens/`
 
 ## Notes
 
-- The "Download APK" buttons link to `NextLaga-v1.2.1.apk` **relative to index.html** —
+- The "Download APK" buttons link to `NextLaga-v2.0.0.apk` **relative to index.html** —
   when you bump versions, replace that file (or update both `href`s in index.html).
 - The WIB clocks in the hero and phone mockup are real — they tick in Asia/Jakarta time.
 - The EN/ID toggle stores the choice in `localStorage` and swaps every translated string

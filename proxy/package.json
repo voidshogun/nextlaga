@@ -1,9 +1,9 @@
 {
-  "name": "epl-caching-proxy",
-  "version": "1.0.0",
-  "description": "Express.js caching proxy between EPL Match Center (Android) and ESPN's public soccer API",
+  "name": "nextlaga-proxy",
+  "version": "2.0.0",
+  "description": "NextLaga caching proxy between the NextLaga Android app and ESPN's public soccer API",
   "main": "server.js",
-  "type": "commonjs",
+  "type": "module",
   "scripts": {
     "start": "node server.js"
   },

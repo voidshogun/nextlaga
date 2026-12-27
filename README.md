@@ -1,18 +1,23 @@
 # NextLaga
 
-A production-quality Android app + home-screen widget for football fans across six leagues (Premier League, LaLiga, Serie A, Bundesliga, Ligue 1, Eredivisie, Indonesian Super League), built with Kotlin, Jetpack Compose (Material 3), Jetpack Glance, Retrofit, Preferences DataStore and WorkManager.
+A production-quality Android app + home-screen widget for football fans across **14 competitions** (Premier League, LaLiga, Serie A, Bundesliga, Ligue 1, Eredivisie, Primeira Liga, UEFA Champions League, Europa League, Conference League, World Cup, FA Cup, Carabao Cup, Copa del Rey), built with Kotlin, Jetpack Compose (Material 3), Jetpack Glance, Retrofit, Preferences DataStore and WorkManager.
 
 All times shown anywhere in the app or widget are **Asia/Jakarta (WIB, UTC+7)**.
 
 ## Features
 
-- **6 leagues** — Premier League, Spanish LaLiga, Italian Serie A, German Bundesliga, French Ligue 1, Dutch Eredivisie and the Indonesian Super League. Pick a favorite club from any of them in **My Club**; fixtures, live scores, countdowns, standings and the widget all follow that club's league.
+- **14 competitions, 1 favorite** — follow any number of the 14 competitions: the big five European leagues, Eredivisie and Primeira Liga, the three UEFA cup competitions, the World Cup, and the FA Cup / Carabao Cup / Copa del Rey. Pick a favorite club in **My Club**; fixtures, live scores, countdowns, standings and the widget all follow it, while the app aggregates today's matches across every league you follow.
 - **Today's fixtures** — selected by the WIB calendar day (the proxy merges the exact UK-date window; kickoffs are filtered by their WIB date).
 - **Favorite club fixtures** — next match (a match in play right now is promoted to "Next"), upcoming fixtures with WIB date labels and recent results; favorite matches are highlighted everywhere. Default favorite: **Chelsea**.
 - **Live scores** — real live scores and clocks straight from ESPN (live / half-time / finished / postponed / cancelled / suspended / delayed). The app never fabricates data; when the network is unavailable it renders the last cached snapshot with its true timestamp.
 - **Matchday** — "Matchday 17 of 38" derived from the favorite club's gamesPlayed and the league's season length (38 or 34 rounds).
 - **Next match countdown** — days / hours / minutes computed from the actual kickoff instant (UTC), displayed in WIB; postponed matches show "kick-off TBC" instead of a wrong countdown.
-- **Standings** — the favorite club's league table with position focus, points, W/D/L, goal difference and qualification notes; manual refresh bypasses the proxy cache so the table is live on matchdays.
+- **Standings v2** — full league tables with cup group stages, per-team form dots (W/D/L), momentum badges (ON_FIRE / SOLID_WALL / SLUMP / UNBEATEN) and colored qualification zones; manual refresh bypasses the proxy cache so the table is live on matchdays.
+- **Full season schedule** — every league's complete season grouped into matchweek/round tabs with a "CURRENT" marker and auto-scroll, plus per-club cross-competition schedules (league + cups).
+- **Rival Radar** — matches against teams within ±3 points or ±2 table places of your club get a red RIVAL pill; live matches project the table (win = +3, draw = +1) and show "Live Table: #4 ↓ #5".
+- **Anti-spoiler mode** — scores for late-night matches (kick-offs 00:00–06:30 WIB) stay hidden as "? - ?" with "FT · TAP TO REVEAL" until you tap to reveal, per match.
+- **1-tap matchday poster** — renders the next match as a 1080×1350 PNG share card (crests, WIB kickoff, venue, NextLaga watermark) and opens the Android share sheet via FileProvider.
+- **Match detail sheet + micro timeline** — tap any fixture for key events (goals, cards, own goals with minutes) and last-5 head-to-head; the widget's next-match block shows the same feed as a live micro timeline.
 - **Home-screen widget (Jetpack Glance)** — three responsive tiers in the NextLaga green-on-charcoal design: **4×2** (favorite next match + as many of today's fixtures as fit), **4×3** (two-line next-match block + labeled fixtures), **4×4+** (all of today's fixtures, with a "+N more — resize taller" note only when they truly can't fit). Tap anywhere to open the app, ↻ to force a refresh.
 - **Background sync (WorkManager)** — periodic refresh every ≥15 min (network-constrained, exponential backoff), manual refresh from the app and widget, refresh on app launch. Android may defer background jobs; the widget always shows the true last-updated time.
 - **Offline fallback** — the latest successful responses are cached on disk and rendered with a clear timestamp when the network is unavailable.
@@ -74,11 +79,11 @@ Alternatively, sign via environment variables (`EPL_UPLOAD_STORE_FILE`, `EPL_UPL
 ## Project structure
 
 ```
-app/src/main/java/com/example/eplmatchcenter/
+app/src/main/java/id/nextlaga/app/
   data/
-    api/         Retrofit service, validated API-Ninjas DTOs, tolerant Gson setup
+    api/         Retrofit service, ESPN DTOs, tolerant Gson setup
     repository/  Single source of truth: refresh orchestration, TTL cache, coalescing
-    preferences/ DataStore: API key, favorite club, last refresh state
+    preferences/ DataStore: followed leagues & clubs, favorite club, spoiler reveals, last refresh state
     local/       Persistent JSON caches (offline fallback + widget source)
   domain/
     model/       Match, MatchStatus, StandingsEntry, snapshots + mappers
@@ -91,13 +96,22 @@ app/src/main/java/com/example/eplmatchcenter/
   di/            Manual service locator
 ```
 
+```
+proxy/                    Express.js caching proxy (Node ESM, package nextlaga-proxy)
+  server.js               legacy /api/epl + /api/football routes + v2 /api/{league} routes
+  src/leagues.js          14-league registry, categories, season windows
+  src/espnClient.js       host failover, month-chunk scoreboards, matchweeks, summaries, H2H
+  src/cacheManager.js     two-tier cache (memory + disk JSON), adaptive TTLs
+  src/analytics.js        rivals, projected standings, form/momentum
+```
+
 ## API notes (ESPN via caching proxy)
 
-- **Leagues:** every route accepts `?league=<slug>` — `eng.1` (Premier League), `esp.1` (LaLiga), `ita.1` (Serie A), `ger.1` (Bundesliga), `fra.1` (Ligue 1), `ned.1` (Eredivisie), `idn.1` (Indonesian Super League). The app always sends the favorite club's league.
+- **Leagues:** 14 slugs — `eng.1`, `esp.1`, `ita.1`, `ger.1`, `fra.1`, `ned.1`, `por.1` (top Europe), `uefa.champions`, `uefa.europa`, `uefa.europa.conf`, `fifa.world` (continental), `eng.fa`, `eng.league_cup`, `esp.copa_del_rey` (domestic cups). v2 routes carry the league in the path: `/api/{league}/schedule/full`, `/api/{league}/standings`, `/api/{league}/team/{teamId}/full`, `/api/{league}/match/{eventId}/summary`, plus `/api/multi/today?leagues=a,b,c`, `/api/leagues` (catalog with season years + crests) and `/api/{league}/analytics/rivals`. Legacy `/api/epl/*` and `/api/football/*` (`?league=`) routes remain untouched for shipped v1.2.1 installs.
 - **Live tables:** manual refreshes append `&fresh=1` so the proxy bypasses its cache; the team-schedule cache drops to 60 s during a matchday window so in-play matches reach the season schedule.
 
 - The app fetches everything through the self-hosted **Express.js caching proxy** (`proxy/`), which fronts **ESPN's public soccer endpoints** — no API keys, no plans, real-time live scores and match clocks. See `docs/ESPN_MIGRATION.md` and `HOW_IT_WORKS.md`.
-- Proxy routes: `/api/epl/today` (merged UK D-1 + D scoreboards — the WIB rollover fix), `/api/epl/team/:id` (played + upcoming season), `/api/epl/standings`, plus `/api/epl/upcoming` (7 days). Adaptive TTLs: 30 s while a match is live, 15 min idle, 30 min standings, 12 h team schedule; disk cache with stale fallback.
+- Proxy internals: ESPN soccer scoreboards reject date ranges, so season-wide pulls are built from month chunks (`dates=YYYYMM`); league matchweeks are reconstructed chronologically and cup rounds come from the event's season slug. Two-tier cache (memory + disk JSON) with adaptive TTLs — 30 s live / 15 min idle today feeds, 45 s live match summaries (6 h pre / 24 h post), 30 min standings, 12 h full schedules with 30 min background revalidation; stale disk cache is served when upstream fails.
 - Team ids are ESPN's numeric ids (Chelsea `363`, Arsenal `359`, Liverpool `364`, Man City `382`, Man United `360`, Tottenham `367`). A v1 `soccer-*` slug saved in DataStore is migrated on read.
 - Standings rows are pre-flattened by the proxy (ESPN stats: `points` = league points, `pointsFor`/`pointsAgainst` = goals, `pointDifferential` = GD).
 
@@ -108,7 +122,7 @@ Long-press the home screen → Widgets → *NextLaga* → drag to a **4×2** slo
 ## Notes
 
 - The periodic worker interval is the Android minimum (15 minutes); exact execution can be deferred by the OS (Doze/App Standby). Manual refresh is always instant.
-- Free API plan: in-play scores are hidden by the provider — the app/widget show the LIVE status only and never fabricate scores; final scores appear once matches end.
+- The app never fabricates scores: live matches show LIVE status with real clocks from ESPN, unknown stays unknown, and the last cached snapshot is always timestamped.
 
 ## Design & club badges
 

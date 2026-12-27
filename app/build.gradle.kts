@@ -32,15 +32,15 @@ val signingKeyPassword: String? = signingProperties.getProperty("keyPassword")
     ?: System.getenv("EPL_UPLOAD_KEY_PASSWORD")
 
 android {
-    namespace = "com.example.eplmatchcenter"
+    namespace = "id.nextlaga.app"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.example.eplmatchcenter"
+        applicationId = "id.nextlaga.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.2.1"
+        versionCode = 5
+        versionName = "2.0.0"
 
         buildConfigField("String", "PROXY_BASE_URL", "\"$proxyBaseUrl\"")
     }

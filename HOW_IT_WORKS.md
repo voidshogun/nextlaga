@@ -1,6 +1,6 @@
 # How NextLaga Works
 
-A developer-oriented walkthrough of the app's internals: how data moves from ESPN's public soccer API (through the self-hosted caching proxy, across **six leagues**) into the screens and the home-screen widget, how refreshes are triggered, and the rules the app follows around time, caching and honest fallbacks.
+A developer-oriented walkthrough of the app's internals: how data moves from ESPN's public soccer API (through the self-hosted caching proxy, across **14 competitions**) into the screens and the home-screen widget, how refreshes are triggered, and the rules the app follows around time, caching and honest fallbacks.
 
 For features, setup and building see [README.md](README.md). The history of the v1 → v2 migration (API-Ninjas → ESPN proxy) lives in [`docs/ESPN_MIGRATION.md`](docs/ESPN_MIGRATION.md).
 
@@ -24,7 +24,7 @@ The app is a single-module Kotlin project with a clean, manual (framework-free) 
  ┌───────────────────────────── Android ─────────────────────────────┐
  │                                                                    │
  │  MainActivity            Glance widget receiver    WorkManager     │
- │  (Compose UI)            (EplMatchCenterWidget)    (worker)        │
+ │  (Compose UI)            (NextLagaWidget)    (worker)        │
  │        │                        │                       │           │
  │        ▼                        ▼                       ▼           │
  │  ViewModels ──► USE CASES (domain/usecase) ◄──────── app launch    │
@@ -33,7 +33,7 @@ The app is a single-module Kotlin project with a clean, manual (framework-free) 
  │  MatchCenterRepository (data/repository) — single source of truth  │
  │    │                 │                    │                        │
  │    ▼                 ▼                    ▼                        │
- │  FootballApiService  CacheStore          SettingsRepository        │
+ │  NextLagaApiService  CacheStore          SettingsRepository        │
  │  (Retrofit+OkHttp    (JSON files in      (Preferences DataStore)   │
  │   → proxy)           filesDir)                                     │
  └────────────────────────────────────────────────────────────────────┘
@@ -72,7 +72,7 @@ flowchart LR
     UC --> WG[Glance widget]
 ```
 
-Everything is wired through `di/ServiceLocator.kt`, initialized once in `EplMatchCenterApp.onCreate()` — there is no Hilt/Dagger.
+Everything is wired through `di/ServiceLocator.kt`, initialized once in `NextLagaApp.onCreate()` — there is no Hilt/Dagger.
 
 ---
 
@@ -190,14 +190,14 @@ The widget uses the same pipeline but **prefetches** crests to `filesDir/espn_ba
 
 ## 9. The app UI (`ui/`)
 
-- `MainActivity` → `EplMatchCenterApp` sets up a `NavController` with five bottom destinations (`dashboard`, `fixtures`, `standings`, `favorite`, `settings`) plus `status` (pushed from Settings, with a back arrow instead of bottom nav). Bottom-bar navigation resets to the top of each tab and **Home always lands fresh on the Dashboard** (tab state-restore quirk fixed deliberately).
+- `MainActivity` → `NextLagaApp` sets up a `NavController` with five bottom destinations (`dashboard`, `fixtures`, `standings`, `favorite`, `settings`) plus `status` (pushed from Settings, with a back arrow instead of bottom nav). Bottom-bar navigation resets to the top of each tab and **Home always lands fresh on the Dashboard** (tab state-restore quirk fixed deliberately).
 - Every screen's ViewModel extends **`RefreshableViewModel`**: on init it loads its snapshot from the caches (`loadData()`), and exposes `refresh(force = true)` which runs the network refresh, re-renders all widgets, then reloads from cache. Data loading is deliberately launched on `Dispatchers.Default` and error-contained so a data failure can never crash the app — screens show empty states instead.
-- Screens: **Dashboard** ("NextLaga" headline — next-match hero with matchday + countdown, live now, today's fixtures), **Fixtures** (in play + all fixtures today, matchday in the heading), **Standings** (league-titled table with favorite strip and qualification color bars), **My Club** (live-aware next-match header, upcoming fixtures with date labels, recent results, plus the **league chip row + club picker** covering all six leagues), **Settings** (data source card showing the proxy URL, data & sync, about), **Status** (per-endpoint refresh results).
+- Screens: **Dashboard** ("NextLaga" headline — next-match hero with matchday + countdown, live now, today's fixtures), **Fixtures** (in play + all fixtures today, matchday in the heading), **Standings** (league-titled table with favorite strip and qualification color bars), **My Club** (live-aware next-match header, upcoming fixtures with date labels, recent results, plus the **league switcher + club picker** covering all 14 competitions), **Settings** (data source card showing the proxy URL, data & sync, about), **Status** (per-endpoint refresh results).
 - All of them share the components in `ui/components/` (`MatchRow`, `CountdownChips`, `SectionHeader`, `EmptyState`) and the **"NextLaga"** theme in `ui/theme/` — OLED-dark neutral charcoal surfaces, single vivid-green brand accent (`#00CD5F`), SemiBold titles, no gradients or borders.
 
 ## 10. The home-screen widget (`widget/`)
 
-A Jetpack **Glance** app widget (`EplMatchCenterWidget` + receiver declared in the manifest, metadata in `res/xml/epl_widget_info.xml`).
+A Jetpack **Glance** app widget (`NextLagaWidget` + receiver declared in the manifest, metadata in `res/xml/nextlaga_widget_info.xml`).
 
 - **Data:** `WidgetDataProvider.load()` re-runs the same use cases against the cache and **prefetches missing crests** (§8) — the widget never does its own networking. It composes one `WidgetData` (favorite next match, today's matches, live subset, last-updated stamp).
 - **Header:** `NEXTLAGA` wordmark plus a ↻ refresh button.
@@ -212,7 +212,7 @@ A Jetpack **Glance** app widget (`EplMatchCenterWidget` + receiver declared in t
 
 ## 11. Background refresh (`worker/MatchRefreshWorker.kt`)
 
-`EplMatchCenterApp.onCreate()` schedules:
+`NextLagaApp.onCreate()` schedules:
 
 - **Periodic work** every **15 minutes** (Android's minimum) with a `NetworkType.CONNECTED` constraint and exponential backoff (30 s base), enqueued with `KEEP` so re-launches don't reset the schedule.
 - **One-time work** on app launch (`REPLACE` policy — a manual refresh replaces any queued duplicate).
@@ -254,8 +254,24 @@ The app never fabricates football data:
 | `domain/model/League.kt` | the seven supported leagues (ESPN slugs + season lengths) |
 | `domain/model/ClubBadges.kt` | bundled-badge rules + proxy crest URLs |
 | `ui/common/RefreshableViewModel.kt` | base ViewModel: load-from-cache + force refresh |
-| `widget/EplMatchCenterWidget.kt` | Glance widget, 3 responsive tiers, crest prefetch, tap/refresh actions |
+| `widget/NextLagaWidget.kt` | Glance widget, 3 responsive tiers, crest prefetch, tap/refresh actions |
 | `widget/EplWidgetUpdater.kt` | re-render all placed widgets |
 | `worker/MatchRefreshWorker.kt` | periodic + one-time background refresh |
-| `EplMatchCenterApp.kt` | init DI, schedule workers |
+| `NextLagaApp.kt` | init DI, schedule workers |
 | `proxy/server.js` | Express caching proxy (routes, TTLs, ESPN quirks, crest cache) |
+
+---
+
+## 15. What v2.0.0 added (the multi-league era)
+
+The v2.0.0 build turns the single-league viewer into a multi-league fan hub:
+
+- **14-competition registry** - LeagueRegistry.kt app-side, proxy/src/leagues.js proxy-side: top-European leagues (eng.1, esp.1, ita.1, ger.1, ra.1, 
+ed.1, por.1), continental competitions (uefa.champions, uefa.europa, uefa.europa.conf, ifa.world) and domestic cups (eng.fa, eng.league_cup, esp.copa_del_rey). The proxy is now a modular ESM package 
+extlaga-proxy: server.js + src/leagues.js + src/espnClient.js + src/cacheManager.js + src/analytics.js.
+- **v2 endpoints** (league carried in the path, not the query): /api/{league}/schedule/full (season built from scoreboard month chunks, matchweeks reconstructed chronologically), /api/{league}/standings (groups + form + momentum + qualification colors), /api/multi/today?leagues=... (one call for every followed league), /api/{league}/team/{teamId}/full (a club across league + cups), /api/{league}/match/{eventId}/summary (key events + last-5 H2H read from seasonseries), /api/leagues (catalog with season years and crests) and /api/{league}/analytics/rivals (server-side parity for the app's local rival math). Legacy /api/epl/* + /api/football/* routes stay untouched for shipped v1.2.1 installs.
+- **Rival Radar** - computed locally in the app (GetRivalRadarUseCase) from cached standings so it works offline: rivals are teams within +/-3 points or +/-2 table positions; live matches are re-ranked (+3 win, +1 draw, sorted by points/GD/GF) and the favorite's own live match gets a "Live Table: #N" pill.
+- **Anti-spoiler mode** (SpoilerPolicy) - matches kicking off 00:00-06:30 WIB that are live or finished within 12 h are masked: scores render as "? - ?" with "FT - TAP TO REVEAL" until the row is tapped. Reveals are stored per event id in DataStore and cleared when the toggle is switched off. The widget applies the same policy in WidgetDataProvider.
+- **1-tap matchday poster** (MatchdayPosterSheet.kt) - renders the favorite's next match as a 1080x1350 PNG with ndroid.graphics (bundled crest badges with an espn_badges disk-cache fallback, Indonesian WIB date line, NextLaga logotype watermark) and shares through FileProvider (\.fileprovider, paths in es/xml/file_paths.xml).
+- **Match detail sheet + micro timeline** - tapping a fixture opens a ModalBottomSheet that loads the summary endpoint (45 s TTL while live, 6 h pre-match, 24 h post-match) and lists key events and the last-5 head-to-head; MatchRefreshWorker prefetches the favorite club's live summary so the widget can show a one-line micro timeline under the next match.
+- **BREAKING: package rename** - com.example.eplmatchcenter -> id.nextlaga.app, so v2.0.0 installs side-by-side with v1.2.1 rather than upgrading it. The DataStore file name (epl_match_center_settings) was deliberately kept.

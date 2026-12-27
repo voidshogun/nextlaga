@@ -1,7 +1,7 @@
 # Keep Gson DTO field names (reflection-based parsing).
 -keepattributes Signature, InnerClasses, EnclosingMethod, *Annotation*
--keep class com.example.eplmatchcenter.data.api.** { *; }
--keep class com.example.eplmatchcenter.data.local.** { *; }
+-keep class id.nextlaga.app.data.api.** { *; }
+-keep class id.nextlaga.app.data.local.** { *; }
 
 # Retrofit / OkHttp
 -keepattributes RuntimeVisibleAnnotations, RuntimeVisibleParameterAnnotations
