@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NextLaga</string>
+    <string name="widget_label">NextLaga</string>
+    <string name="widget_description">Fixtures, live scores and your favourite club across 6 leagues.</string>
+    <string name="timezone_label">WIB</string>
+    <string name="default_favorite_team_id">363</string>
+    <string name="default_favorite_team_name">Chelsea</string>
+    <string name="widget_no_data">Open the app to load the latest match data.</string>
+    <string name="widget_live_unavailable">Live scores unavailable</string>
+</resources>

@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>EPL Match Center — Mockups</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F3EFE5; --ink:#1B1812;
+  --n-bg:#060B16; --n-surface:#0E1626; --n-variant:#162238; --n-high:#1D2B45;
+  --n-accent:#6EA8FF; --n-text:#F5F8FD; --n-muted:#9AAAC6;
+  --n-live:#FF5C6E; --n-livebg:#331622; --n-warn:#FFC65C;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%}
+body{
+  background:
+    radial-gradient(circle at 1px 1px, rgba(27,24,18,.09) 1px, transparent 1.5px) 0 0/22px 22px,
+    var(--paper);
+  font-family:Roboto,system-ui,sans-serif;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:16px;padding:24px 0;
+}
+.caption{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.22em;
+  color:var(--ink);font-weight:600;text-transform:uppercase}
+.caption span{color:#8C8471}
+
+/* phone frame */
+.phone{width:330px;background:#101013;border-radius:48px;padding:11px;
+  box-shadow:0 24px 48px -18px rgba(27,24,18,.45),0 4px 10px rgba(27,24,18,.2)}
+.screen{border-radius:38px;overflow:hidden;position:relative;display:flex;flex-direction:column;
+  background:var(--n-bg);color:var(--n-text)}
+.screen::after{content:"";position:absolute;top:9px;left:50%;transform:translateX(-50%);
+  width:86px;height:22px;border-radius:12px;background:#101013;z-index:40}
+.sscroll{padding:34px 14px 14px}
+.statusbar{position:absolute;top:0;left:0;right:0;z-index:30;display:flex;justify-content:space-between;
+  align-items:center;padding:10px 22px 0;font-size:11px;font-weight:600;color:var(--n-text)}
+.sicons{display:flex;align-items:center;gap:5px}
+.sig{display:flex;align-items:flex-end;gap:1.5px;height:10px}
+.sig i{width:2.5px;background:var(--n-text);border-radius:1px;display:block}
+.sig i:nth-child(1){height:4px}.sig i:nth-child(2){height:6px}
+.sig i:nth-child(3){height:8px}.sig i:nth-child(4){height:10px}
+.batt{width:19px;height:9.5px;border:1.3px solid var(--n-text);border-radius:3px;position:relative;opacity:.95}
+.batt::before{content:"";position:absolute;inset:1.5px;right:5px;background:var(--n-text);border-radius:1px}
+.batt::after{content:"";position:absolute;right:-3.5px;top:2.2px;width:1.8px;height:4px;
+  background:var(--n-text);border-radius:0 2px 2px 0}
+.bnav{display:flex;background:var(--n-surface);padding:6px 4px 10px}
+.ni{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--n-muted);font-size:8.5px}
+.ni .nip{width:46px;height:26px;border-radius:14px;display:flex;align-items:center;justify-content:center}
+.ni.on{color:var(--n-accent);font-weight:500}
+.ni.on .nip{background:color-mix(in srgb,var(--n-accent) 16%,transparent)}
+.ni svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.9;
+  stroke-linecap:round;stroke-linejoin:round}
+
+/* app ui */
+.apphead{display:flex;align-items:center;gap:10px;margin:4px 2px 14px}
+.apphead .h1{font-size:19px;font-weight:500;letter-spacing:-.01em}
+.apphead .sub{font-size:10px;color:var(--n-muted);margin-top:2px}
+.apphead .rfr{margin-left:auto;width:30px;height:30px;border-radius:15px;display:flex;
+  align-items:center;justify-content:center;color:var(--n-muted)}
+.apphead .rfr svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sec{display:flex;align-items:center;font-size:9.5px;font-weight:700;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--n-muted);margin:16px 2px 8px}
+.sec .more{margin-left:auto;font-size:9px;letter-spacing:.02em;text-transform:none;
+  color:var(--n-accent);font-weight:500}
+.hero{border-radius:24px;padding:15px 14px;background:var(--n-high)}
+.hero .lab{font-size:9px;font-weight:500;letter-spacing:.1em;color:var(--n-accent)}
+.hero .teams{display:flex;align-items:center;gap:6px;margin:13px 0 12px}
+.hero .side{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center}
+.hero .crest{width:46px;height:46px;object-fit:contain}
+.hero .tn{font-size:11.5px;font-weight:500;line-height:1.15}
+.hero .tn.fav{color:var(--n-accent);font-weight:700}
+.hero .vm{font-size:8px;font-weight:700;letter-spacing:.12em;color:var(--n-muted)}
+.hero .vs{font-size:11px;color:var(--n-muted);font-weight:500}
+.hero .kick{font-size:11.5px;font-weight:500}
+.hero .venue{font-size:9.5px;color:var(--n-muted);margin-top:9px}
+.cpill{display:inline-flex;align-items:baseline;gap:8px;margin-top:11px;
+  background:color-mix(in srgb,var(--n-accent) 13%,transparent);border-radius:999px;padding:7px 14px}
+.cpill span{font-size:8px;font-weight:500;letter-spacing:.1em;color:var(--n-muted)}
+.cpill b{font-size:11.5px;font-weight:700;color:var(--n-accent)}
+.mrow{background:var(--n-surface);border-radius:16px;padding:9px 11px;margin-bottom:7px}
+.mrow.fav{background:color-mix(in srgb,var(--n-accent) 10%,var(--n-surface))}
+.mrow .m{display:flex;align-items:center;gap:5px}
+.mrow .crest{width:20px;height:20px;object-fit:contain;flex:none}
+.mrow .tn{flex:1;font-size:11px;font-weight:400;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mrow .tn.fav{color:var(--n-accent);font-weight:700}
+.mrow .tn.r{text-align:right}
+.mrow .mid{width:64px;text-align:center;font-size:13.5px;font-weight:700;flex:none}
+.mrow .mid.live{color:var(--n-live);font-size:12px}
+.mrow .meta{display:flex;align-items:center;gap:6px;margin-top:7px;font-size:9px;color:var(--n-muted);
+  white-space:nowrap;overflow:hidden}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--n-live);flex:none;animation:pulse 1.6s ease infinite}
+.dot.sch{background:var(--n-accent);animation:none}
+.dot.fin{background:var(--n-muted);animation:none}
+.dot.warn{background:var(--n-warn);animation:none}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.note{font-size:9.5px;color:var(--n-muted);margin-top:10px}
+.pcard{background:var(--n-surface);border-radius:16px;padding:12px 13px}
+.pcard .r1{display:flex;align-items:center;gap:9px}
+.pcard .rank{font-size:30px;font-weight:400;color:var(--n-accent);letter-spacing:-.02em}
+.pcard .crest{width:26px;height:26px;object-fit:contain}
+.pcard .nm{font-size:12px;font-weight:700}
+.pcard .of{font-size:9px;color:var(--n-muted);margin-top:1px}
+.pcard .gd{text-align:right;margin-left:auto}
+.pcard .gd b{font-size:12px;font-weight:700}
+.pcard .gd span{display:block;font-size:9px;color:var(--n-muted)}
+.pcard .rec{font-size:10px;color:var(--n-muted);margin-top:9px}
+.pcard .q{font-size:9.5px;font-weight:500;color:var(--n-accent);margin-top:6px}
+.fstrip{display:flex;align-items:center;gap:9px;background:color-mix(in srgb,var(--n-accent) 10%,var(--n-bg));
+  border-radius:16px;padding:10px 12px;margin-bottom:12px}
+.fstrip .crest{width:24px;height:24px;object-fit:contain}
+.fstrip .nm{font-size:12px;font-weight:700;color:var(--n-accent)}
+.fstrip .rec{font-size:9px;color:var(--n-muted)}
+.fstrip .pos{margin-left:auto;text-align:right}
+.fstrip .pos b{font-size:15px;font-weight:700;color:var(--n-accent)}
+.fstrip .pos span{display:block;font-size:9px;color:var(--n-muted)}
+.thead,.trow{display:grid;grid-template-columns:8px 20px 17px 1fr 20px 20px 20px 20px 26px 26px;
+  gap:3px;align-items:center}
+.thead{font-size:8px;font-weight:500;color:var(--n-muted);padding:2px 8px 6px;text-align:center}
+.thead .l{text-align:left}
+.trow{border-radius:10px;padding:5.5px 8px;font-size:10px;font-weight:400;margin-bottom:2px}
+.trow.hl{background:color-mix(in srgb,var(--n-accent) 14%,transparent);font-weight:500}
+.trow .club{display:flex;align-items:center;gap:5px;min-width:0;font-size:10px;text-align:left}
+.trow .club span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trow .club span.fav{color:var(--n-accent);font-weight:700}
+.trow .crest{width:15px;height:15px;object-fit:contain;flex:none}
+.trow .c{text-align:center}
+.trow .pts{font-weight:700}
+.qbar{width:3px;height:15px;border-radius:2px;background:transparent}
+.qbar.ucl{background:var(--n-accent)}
+.qbar.europa{background:var(--n-warn)}
+.qbar.releg{background:var(--n-live)}
+.ellipsis{text-align:center;color:var(--n-muted);font-size:10px;padding:2px 0}
+.card{background:var(--n-surface);border-radius:16px;padding:12px 13px}
+.field{border:1px solid var(--n-high);border-radius:12px;padding:9px 12px;background:color-mix(in srgb,var(--n-high) 30%,transparent)}
+.field label{display:block;font-size:8.5px;color:var(--n-accent);font-weight:500}
+.field .val{font-size:11px;color:var(--n-muted);margin-top:3px;letter-spacing:.04em}
+.btnrow{display:flex;align-items:center;gap:4px;margin-top:10px}
+.btn{color:var(--n-accent);font-size:10.5px;font-weight:500;display:flex;align-items:center;gap:5px;padding:4px 6px}
+.btn svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btnrow .grow{flex:1}
+.srow{display:flex;align-items:center;gap:12px;padding:11px 0}
+.srow + .srow{border-top:1px solid color-mix(in srgb,var(--n-high) 60%,transparent)}
+.srow svg{width:18px;height:18px;stroke:var(--n-accent);fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.srow .t{font-size:12px;font-weight:500}
+.srow .d{font-size:9.5px;color:var(--n-muted);margin-top:2px;line-height:1.45}
+.strow{display:flex;align-items:center;gap:12px;padding:11px 13px;background:var(--n-surface);
+  border-radius:16px;margin-bottom:8px}
+.strow svg{width:18px;height:18px;stroke:var(--n-accent);fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.strow .t{font-size:12px;font-weight:500}
+.strow .d{font-size:9.5px;color:var(--n-muted);margin-top:2px}
+
+/* homescreen + widget */
+.homescreen{border-radius:38px;overflow:hidden;position:relative;display:flex;flex-direction:column;
+  color:#fff;padding:34px 16px 18px;
+  background:
+    radial-gradient(120% 70% at 80% 0%,#1E4A5F 0%,transparent 55%),
+    radial-gradient(120% 90% at 10% 100%,#0E2C1E 0%,transparent 55%),
+    linear-gradient(180deg,#0B1B28 0%,#091318 100%)}
+.hs-clock{font-family:Roboto,sans-serif;font-weight:300;font-size:47px;letter-spacing:-.02em}
+.hs-date{font-size:11px;color:rgba(255,255,255,.72);margin-top:2px}
+.wtile{margin-top:18px;border-radius:18px;color:var(--wtxt);--wbg:#0E1626;--wtxt:#F5F8FD;
+  --wmut:#9AAAC6;--wacc:#6EA8FF;--wlive:#FF5C6E;--wlivebg:#331622;background:var(--wbg);padding:12px 13px}
+.whead{display:flex;align-items:center;gap:6px}
+.whead .wl{font-size:9px;font-weight:700;letter-spacing:.06em;color:var(--wacc);flex:1}
+.wpos{font-size:8.5px;font-weight:700;color:var(--wacc)}
+.wpill{display:inline-flex;align-items:center;gap:3.5px;background:var(--wlivebg);
+  border-radius:8px;padding:2px 6px;font-size:8px;font-weight:700;color:var(--wlive)}
+.wpill i{width:5px;height:5px;border-radius:50%;background:var(--wlive)}
+.whead .rr{color:var(--wmut);font-size:12px;line-height:1}
+.wsub{font-size:8.5px;color:var(--wmut);margin-top:3px}
+.wrow{display:flex;align-items:center;gap:6px;margin-top:9px}
+.wrow .crest{width:20px;height:20px;object-fit:contain}
+.wrow .fx{font-size:11px;font-weight:700;color:var(--wtxt);flex:1}
+.wrow .wcd{font-size:9.5px;font-weight:700;color:var(--wacc)}
+.wrow .kx{font-size:9.5px;color:var(--wmut)}
+.wrow2{display:flex;align-items:center;gap:6px;margin-top:8px}
+.wrow2 .wcd{font-size:9.5px;font-weight:700;color:var(--wacc);flex:1}
+.wrow2 .wpos2{font-size:9px;font-weight:700;color:var(--wacc)}
+.wtoday{font-size:8.5px;font-weight:700;letter-spacing:.06em;color:var(--wacc);margin-top:10px}
+.wlrow{display:flex;align-items:center;gap:5px;margin-top:6px}
+.wlrow .ab{font-size:9.5px;flex:1;white-space:nowrap;overflow:hidden;color:var(--wtxt)}
+.wlrow .ab.l{text-align:right}
+.wlrow .ab.fav{color:var(--wacc);font-weight:700}
+.wlrow .crest{width:13px;height:13px;object-fit:contain;flex:none}
+.wlrow .mid{width:46px;text-align:center;font-size:9.5px;color:var(--wmut);flex:none}
+.wlrow .mid.live{color:var(--wlive);font-weight:700}
+.wmore{font-size:8.5px;color:var(--wmut);margin-top:6px}
+.hs-icons{display:flex;justify-content:space-around;margin-top:auto;padding:0 6px 14px}
+.hs-icons .ic{width:42px;height:42px;border-radius:13px;background:rgba(255,255,255,.13);
+  display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
+.hs-dock{background:rgba(255,255,255,.14);border-radius:22px;display:flex;justify-content:space-around;padding:9px 6px}
+.hs-dock svg{width:18px;height:18px;stroke:#fff;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M16 3v4M8 3v4M3 10.5h18"/></symbol>
+    <symbol id="i-cup" viewBox="0 0 24 24"><circle cx="12" cy="9" r="5.5"/><path d="m8.8 13.2-1 7.3 4.2-2.2 4.2 2.2-1-7.3"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15.5" cy="7" r="2.4"/><circle cx="9.5" cy="17" r="2.4"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1M20.5 3.5v5h-5"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5m6 6-6-6 6-6"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H13z"/></symbol>
+    <symbol id="i-net" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3 10h18M7 15h4"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8.5v.5"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></symbol>
+    <symbol id="i-del" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13"/></symbol>
+    <symbol id="i-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.7 2.7L16 9.5"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="14" r="4.5"/><path d="m11.5 10.5 8-8m-3 3 2.5 2.5m-5 0 2 2"/></symbol>
+    <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M3 9.5a14 14 0 0 1 18 0M6 13a9.5 9.5 0 0 1 12 0M9 16.4a5 5 0 0 1 6 0"/><circle cx="12" cy="19" r="1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 6.5v11l9-5.5z"/></symbol>
+    <symbol id="i-msg" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-5.4A8 8 0 1 1 21 12z"/></symbol>
+    <symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.4"/></symbol>
+  </defs>
+</svg>
+<div id="app"></div>
+<script>
+const B = "../../app/src/main/res/drawable-nodpi/";
+const cr = (id, cls) => `<img class="${cls||'crest'}" src="${B}badge_${id}.png" alt="">`;
+const statusbar = `<div class="statusbar"><span>20:49</span><span class="sicons"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="batt"></span></span></div>`;
+const nav = (active) => `<div class="bnav">${[
+  ["home","Home","i-home"],["fixtures","Fixtures","i-cal"],["table","Table","i-cup"],["club","My Club","i-star"],["settings","Settings","i-gear"]
+].map(([id,label,icon]) =>
+  `<span class="ni${id===active?' on':''}"><span class="nip"><svg><use href="#${icon}"/></svg></span>${label}</span>`).join("")}</div>`;
+const apphead = (t, s) => `<div class="apphead"><div><div class="h1">${t}</div><div class="sub">${s}</div></div><span class="rfr"><svg><use href="#i-refresh"/></svg></span></div>`;
+const mrow = (h, hid, a, aid, mid, live, meta, fav) =>
+  `<div class="mrow${fav ? ' fav' : ''}"><div class="m"><span class="tn r${hid==='soccer-chelsea'?' fav':''}">${h}</span>${cr(hid)}<span class="mid${live ? ' live' : ''}">${mid}</span>${cr(aid)}<span class="tn${aid==='soccer-chelsea'?' fav':''}">${a}</span></div><div class="meta"><i class="dot${live ? '' : ' sch'}"></i>${meta}</div></div>`;
+const hero = `
+<div class="hero">
+  <div class="lab">NEXT MATCH — CHELSEA</div>
+  <div class="teams">
+    <div class="side">${cr("chelsea")}<div class="tn fav">Chelsea</div><div class="vm">HOME</div></div>
+    <div class="vs">vs</div>
+    <div class="side">${cr("arsenal")}<div class="tn">Arsenal</div><div class="vm">AWAY</div></div>
+  </div>
+  <div class="kick">Sun 28 Dec · 21:00 WIB</div>
+  <div class="cpill"><span>KICK-OFF IN</span><b>2d 04h 31m</b></div>
+  <div class="venue">Venue: Stamford Bridge, London</div>
+</div>`;
+
+const screens = {
+  dashboard: { c: [40, 820, 40, 40], cap: "Dashboard", html: `
+    <div class="phone"><div class="screen">${statusbar}
+      <div class="sscroll">
+        ${apphead("Match Center", "Updated 4 min ago")}
+        ${hero}
+        <div class="sec">Live now</div>
+        ${mrow("Liverpool","liverpool","Man City","manchester_city","2 – 1",true,"LIVE · 67' · Anfield")}
+        ${mrow("Tottenham","tottenham_hotspur","Aston Villa","aston_villa","LIVE*",true,"LIVE")}
+        <div class="sec">Today's fixtures<span class="more">See all</span></div>
+        ${mrow("Chelsea","chelsea","Arsenal","arsenal","21:00",false,"Scheduled · Stamford Bridge",true)}
+        ${mrow("Everton","everton","Fulham","fulham","23:15",false,"Scheduled · Goodison Park")}
+        <div class="sec">League position<span class="more">Full table</span></div>
+        <div class="pcard"><div class="r1"><div class="rank">#4</div>${cr("chelsea")}
+          <div><div class="nm">Chelsea</div><div class="of">of 20 · 36 pts</div></div>
+          <div class="gd"><b>GD +12</b><span>GF 34 · GA 22</span></div></div>
+          <div class="rec">P 19&nbsp;&nbsp;&nbsp;W 11&nbsp;&nbsp;&nbsp;D 3&nbsp;&nbsp;&nbsp;L 5</div>
+          <div class="q">Champions League</div></div>
+      </div>${nav("home")}</div></div>` },
+
+  fixtures: { c: [40, 940, 40, 40], cap: "Fixtures", html: `
+    <div class="phone"><div class="screen">${statusbar}
+      <div class="sscroll">
+        ${apphead("Fixtures", "Sunday, 28 Dec 2026")}
+        <div class="sec">In play</div>
+        ${mrow("Liverpool","liverpool","Man City","manchester_city","2 – 1",true,"LIVE · 67' · Anfield")}
+        ${mrow("Tottenham","tottenham_hotspur","Aston Villa","aston_villa","LIVE*",true,"LIVE")}
+        <div class="sec">All fixtures today</div>
+        ${mrow("Chelsea","chelsea","Arsenal","arsenal","21:00",false,"Scheduled · Stamford Bridge",true)}
+        ${mrow("Everton","everton","Fulham","fulham","23:15",false,"Scheduled · Goodison Park")}
+        ${mrow("West Ham","west_ham_united","Man United","manchester_united","18:30",false,"Scheduled · London Stadium")}
+        ${mrow("Sunderland","sunderland","Crystal Palace","crystal_palace","22:00",false,"Scheduled · Stadium of Light")}
+        ${mrow("Bournemouth","bournemouth","Newcastle","newcastle_united","01:30",false,"Scheduled · Vitality Stadium")}
+        ${mrow("Brighton","brighton","Nottingham Forest","nottingham_forest","04:00",false,"Scheduled · Amex Stadium")}
+        <div class="note">Last updated 20:45. Kick-off times in WIB.</div>
+      </div>${nav("fixtures")}</div></div>` },
+
+  standings: { c: [40, 1020, 40, 40], cap: "Standings", html: `
+    <div class="phone"><div class="screen">${statusbar}
+      <div class="sscroll">
+        ${apphead("Premier League Table", "Season 2026-27 · 20 clubs")}
+        <div class="fstrip">${cr("chelsea")}<div><div class="nm">Chelsea</div>
+          <div class="rec">19 played · W11 D3 L5</div></div>
+          <div class="pos"><b>#4</b><span>36 pts · GD +12</span></div></div>
+        <div class="sec">Full table</div>
+        <div class="thead"><span></span><span>#</span><span></span><span class="l">Club</span><span>P</span><span>W</span><span>D</span><span>L</span><span>GD</span><span>Pts</span></div>
+        ${[["1","arsenal","Arsenal",44,"ucl"],["2","manchester_city","Man City",42,"ucl"],["3","liverpool","Liverpool",41,"ucl"],["4","chelsea","Chelsea",36,"ucl",true],["5","tottenham_hotspur","Tottenham",33,"europa"],["6","newcastle_united","Newcastle",31,""],["7","aston_villa","Aston Villa",30,""],["8","brighton","Brighton",28,""]]
+          .map(([r,id,n,p,q,h]) => { const gd=[24,21,18,12,9,7,5,4][+r-1], w=[14,13,12,11,10,9,8,8][+r-1];
+            return `<div class="trow${h?' hl':''}"><span class="qbar ${q}"></span><span class="c">${r}</span>${cr(id)}<span class="club"><span class="${h?'fav':''}">${n}</span></span><span class="c">19</span><span class="c">${w}</span><span class="c">${19-w-6>0?6-(+r>4?1:0):4}</span><span class="c">${+r>4?6:4}</span><span class="c">+${gd}</span><span class="c pts">${p}</span></div>`; }).join("")}
+        <div class="ellipsis">⋮</div>
+        ${[["18","leeds_united","Leeds",15],["19","wolverhampton_wanderers","Wolves",12],["20","coventry","Coventry",10]]
+          .map(([r,id,n,p],i) => `<div class="trow"><span class="qbar releg"></span><span class="c">${r}</span>${cr(id)}<span class="club"><span>${n}</span></span><span class="c">19</span><span class="c">${4-i}</span><span class="c">${3-i}</span><span class="c">${12+i}</span><span class="c">−${18+i*4}</span><span class="c pts">${p}</span></div>`).join("")}
+        <div class="note">Last updated 20:45. Positions update shortly after each match ends.</div>
+      </div>${nav("table")}</div></div>` },
+
+  myclub: { c: [40, 1200, 40, 40], cap: "My Club — Upcoming & Results", html: `
+    <div class="phone"><div class="screen">${statusbar}
+      <div class="sscroll">
+        ${apphead("My Club", "Fixtures, countdown and table focus follow your club.")}
+        <div class="fstrip" style="margin-bottom:2px">${cr("chelsea")}<div><div class="nm">Chelsea</div>
+          <div class="rec">Next: CHE vs ARS · Sun 28 Dec · 21:00 WIB</div></div>
+          <div class="pos"><b style="font-size:9px;letter-spacing:.1em">YOUR CLUB</b></div></div>
+        <div class="sec">Upcoming fixtures</div>
+        ${mrow("Chelsea","chelsea","Arsenal","arsenal","21:00",false,"Scheduled · Stamford Bridge",true)}
+        ${mrow("Wolves","wolverhampton_wanderers","Chelsea","chelsea","23:15",false,"Scheduled · Molineux",true)}
+        ${mrow("Chelsea","chelsea","Newcastle","newcastle_united","21:00",false,"Scheduled · Stamford Bridge",true)}
+        ${mrow("Chelsea","chelsea","Bournemouth","bournemouth","22:00",false,"Scheduled · Stamford Bridge",true)}
+        ${mrow("Aston Villa","aston_villa","Chelsea","chelsea","20:30",false,"Scheduled · Villa Park",true)}
+        <div class="sec">Recent results</div>
+        ${mrow("Fulham","fulham","Chelsea","chelsea","2 – 3",false,"Full Time · Craven Cottage",true)}
+        ${mrow("Chelsea","chelsea","Brighton","brighton","4 – 3",false,"Full Time · Stamford Bridge",true)}
+        ${mrow("Sunderland","sunderland","Chelsea","chelsea","0 – 2",false,"Full Time · Stadium of Light",true)}
+        ${mrow("Man City","manchester_city","Chelsea","chelsea","1 – 1",false,"Full Time · Etihad Stadium",true)}
+        <div class="note">Changing your club refreshes fixtures, countdown and standings highlights for that team.</div>
+      </div>${nav("club")}</div></div>` },
+
+  settings: { c: [40, 940, 40, 40], cap: "Settings", html: `
+    <div class="phone"><div class="screen">${statusbar}
+      <div class="sscroll">
+        ${apphead("Settings", "")}
+        <div class="sec">API key (API-Ninjas)</div>
+        <div class="card"><div class="field"><label>Your API-Ninjas key</label><div class="val">Using build-time key from .env</div></div>
+          <div class="btnrow"><span class="btn"><svg><use href="#i-save"/></svg>Save</span><span class="btn"><svg><use href="#i-del"/></svg>Use .env key</span></div>
+          <div class="note">Using the key injected from the project .env file.</div></div>
+        <div class="sec">Data &amp; sync</div>
+        <div class="card"><div class="srow"><svg><use href="#i-bolt"/></svg><div><div class="t">Refresh now</div><div class="d">Fetch fixtures, favorite club matches and standings.</div></div></div>
+          <div class="srow"><svg><use href="#i-net"/></svg><div><div class="t">API connection status</div><div class="d">Endpoint results, key state and errors.</div></div></div></div>
+        <div class="sec">About</div>
+        <div class="card">
+          <div class="srow"><svg><use href="#i-globe"/></svg><div><div class="t">Timezone</div><div class="d">All times are shown in Asia/Jakarta (WIB, UTC+7).</div></div></div>
+          <div class="srow"><svg><use href="#i-info"/></svg><div><div class="t">Background refresh</div><div class="d">Data refreshes at least every 15 minutes while scheduled. Android may defer background work to save battery — manual refresh is always available.</div></div></div>
+          <div class="srow"><svg><use href="#i-info"/></svg><div><div class="t">Version</div><div class="d">EPL Match Center 1.0.0</div></div></div>
+        </div>
+      </div>${nav("settings")}</div></div>` },
+
+  status: { c: [40, 820, 40, 40], cap: "API Status", html: `
+    <div class="phone"><div class="screen">${statusbar}
+      <div class="sscroll">
+        <div class="apphead" style="align-items:center"><span class="rfr" style="margin:0 2px 0 0"><svg style="width:18px;height:18px"><use href="#i-back"/></svg></span><div class="h1" style="font-size:17px">API Status</div></div>
+        <div class="strow"><svg><use href="#i-key"/></svg><div><div class="t">API key</div><div class="d">Configured (…9f2c1a).</div></div></div>
+        <div class="strow"><svg><use href="#i-wifi"/></svg><div><div class="t">Network</div><div class="d">Connected.</div></div></div>
+        <div class="strow"><svg><use href="#i-refresh"/></svg><div><div class="t">Last successful update</div><div class="d">Today 20:45 WIB.</div></div></div>
+        <div class="sec">Last refresh detail<span class="more" style="display:flex"><svg style="width:14px;height:14px;stroke:var(--n-muted);fill:none;stroke-width:2"><use href="#i-refresh"/></svg></span></div>
+        <div class="card">
+          <div class="srow" style="padding:9px 0"><svg style="stroke:var(--n-accent)"><use href="#i-ok"/></svg><div><div class="t" style="font-family:'IBM Plex Mono',monospace;font-size:10.5px">soccermatches?date=…</div><div class="d">HTTP 200</div></div></div>
+          <div class="srow" style="padding:9px 0"><svg style="stroke:var(--n-accent)"><use href="#i-ok"/></svg><div><div class="t" style="font-family:'IBM Plex Mono',monospace;font-size:10.5px">soccermatches?team=…</div><div class="d">HTTP 200</div></div></div>
+          <div class="srow" style="padding:9px 0"><svg style="stroke:var(--n-accent)"><use href="#i-ok"/></svg><div><div class="t" style="font-family:'IBM Plex Mono',monospace;font-size:10.5px">soccerstandings</div><div class="d">HTTP 200</div></div></div>
+          <div class="note">Attempted at 20:45.</div>
+        </div>
+        <div class="note">The free API plan hides in-play scores. During live matches the app shows statuses only and never displays invented scores; final scores appear when matches end.</div>
+      </div></div></div>` },
+
+  "widget-4x2": { c: [40, 760, 40, 40], cap: "Widget · 4×2 — Next match + today", wall: true, html: `
+    <div class="phone"><div class="homescreen" style="height:600px">
+      <div class="hs-clock">20:49</div><div class="hs-date">Sun, Dec 28</div>
+      <div class="wtile">
+        <div class="whead"><span class="wl">EPL MATCH CENTER</span><span class="wpos">CHE #4 · 36</span><span class="wpill"><i></i>LIVE</span><span class="rr">↻</span></div>
+        <div class="wsub">Updated 20:45</div>
+        <div class="wrow">${cr("chelsea")}<span class="fx">H · CHE vs ARS</span><span class="wcd">In 2d 04h 31m</span></div>
+        <div class="wlrow"><span class="ab l fav">CHE</span>${cr("chelsea")}<span class="mid">21:00</span>${cr("arsenal")}<span class="ab">ARS</span></div>
+        <div class="wlrow"><span class="ab l">LIV</span>${cr("liverpool")}<span class="mid live">2 – 1</span>${cr("manchester_city")}<span class="ab">MCI</span></div>
+        <div class="wlrow"><span class="ab l">TOT</span>${cr("tottenham_hotspur")}<span class="mid live">LIVE</span>${cr("aston_villa")}<span class="ab">AVL</span></div>
+        <div class="wlrow"><span class="ab l">EVE</span>${cr("everton")}<span class="mid">23:15</span>${cr("fulham")}<span class="ab">FUL</span></div>
+        <div class="wmore">+2 more — resize the widget taller</div>
+      </div>
+      <div class="hs-icons"><span class="ic">⚽</span><span class="ic">M</span><span class="ic">F</span><span class="ic">T</span></div>
+      <div class="hs-dock"><svg><use href="#i-play"/></svg><svg><use href="#i-msg"/></svg><svg><use href="#i-cam"/></svg><svg><use href="#i-cal"/></svg></div>
+    </div></div>` },
+
+  "widget-4x4": { c: [40, 880, 40, 40], cap: "Widget · 4×4 — Full day", wall: true, html: `
+    <div class="phone"><div class="homescreen" style="height:720px">
+      <div class="hs-clock" style="font-size:34px">20:49</div><div class="hs-date">Sun, Dec 28</div>
+      <div class="wtile" style="margin-top:14px">
+        <div class="whead"><span class="wl">EPL MATCH CENTER</span><span class="wpill"><i></i>LIVE</span><span class="rr">↻</span></div>
+        <div class="wsub">Updated 20:45</div>
+        <div class="wrow">${cr("chelsea")}<span class="fx">H · CHE vs ARS</span><span class="kx">Sun 28 Dec · 21:00</span></div>
+        <div class="wrow2"><span class="wcd">In 2d 04h 31m</span><span class="wpos2">CHE #4 · 36 pts</span></div>
+        <div class="wtoday">TODAY (WIB)</div>
+        <div class="wlrow"><span class="ab l fav">CHE</span>${cr("chelsea")}<span class="mid">21:00</span>${cr("arsenal")}<span class="ab">ARS</span></div>
+        <div class="wlrow"><span class="ab l">LIV</span>${cr("liverpool")}<span class="mid live">2 – 1</span>${cr("manchester_city")}<span class="ab">MCI</span></div>
+        <div class="wlrow"><span class="ab l">TOT</span>${cr("tottenham_hotspur")}<span class="mid live">LIVE</span>${cr("aston_villa")}<span class="ab">AVL</span></div>
+        <div class="wlrow"><span class="ab l">EVE</span>${cr("everton")}<span class="mid">23:15</span>${cr("fulham")}<span class="ab">FUL</span></div>
+        <div class="wlrow"><span class="ab l">BOU</span>${cr("bournemouth")}<span class="mid">01:30</span>${cr("newcastle_united")}<span class="ab">NEW</span></div>
+        <div class="wlrow"><span class="ab l">BHA</span>${cr("brighton")}<span class="mid">04:00</span>${cr("nottingham_forest")}<span class="ab">NFO</span></div>
+      </div>
+      <div class="hs-icons" style="padding-bottom:12px"><span class="ic">⚽</span><span class="ic">M</span><span class="ic">F</span><span class="ic">T</span></div>
+      <div class="hs-dock"><svg><use href="#i-play"/></svg><svg><use href="#i-msg"/></svg><svg><use href="#i-cam"/></svg><svg><use href="#i-cal"/></svg></div>
+    </div></div>` },
+};
+
+const s = new URLSearchParams(location.search).get("screen") || "dashboard";
+const cfg = screens[s];
+document.getElementById("app").innerHTML = cfg.html;
+const cap = document.createElement("div");
+cap.className = "caption";
+cap.innerHTML = `${cfg.cap} <span>· quiet modern · WIB</span>`;
+document.getElementById("app").after(cap);
+if (cfg.c) {
+  const st = document.createElement("style");
+  st.textContent = `body{padding:${cfg.c[0]}px 0 ${cfg.c[2]}px}`;
+  document.head.appendChild(st);
+}
+</script>
+</body>
+</html>

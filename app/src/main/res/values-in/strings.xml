@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_description">Jadwal, skor live, dan klub favorit Anda di 6 liga.</string>
+    <string name="widget_no_data">Buka aplikasi untuk memuat data pertandingan terbaru.</string>
+    <string name="widget_live_unavailable">Skor live tidak tersedia</string>
+</resources>

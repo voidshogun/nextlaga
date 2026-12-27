@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EPL Match Center — Redesign Review · Quiet Modern</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..800;1,9..144,300..800&family=IBM+Plex+Mono:wght@400;500;600&family=Archivo:wght@400;500;600&family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+/* ================= BOARD (design-review canvas) ================= */
+:root{
+  --paper:#F3EFE5; --paper-2:#ECE7DA; --ink:#1B1812; --ink-soft:#5D5748;
+  --rule:#D9D2C0; --blue:#034694; --brick:#A63D2F;
+  /* OLD app palette */
+  --o-bg:#050A14; --o-surface:#0C1524; --o-variant:#142135; --o-high:#1B2B44;
+  --o-accent:#4D8DFF; --o-text:#F4F7FC; --o-muted:#8CA0BF; --o-live:#FF4D5E;
+  --o-livebg:#3A1420; --o-warn:#FFC94D; --o-green:#3DDC97;
+  /* NEW app palette */
+  --n-bg:#060B16; --n-surface:#0E1626; --n-variant:#162238; --n-high:#1D2B45;
+  --n-accent:#6EA8FF; --n-text:#F5F8FD; --n-muted:#9AAAC6; --n-live:#FF5C6E;
+  --n-livebg:#331622; --n-warn:#FFC65C;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:
+    radial-gradient(circle at 1px 1px, rgba(27,24,18,.10) 1px, transparent 1.5px) 0 0/22px 22px,
+    linear-gradient(180deg,var(--paper) 0%,var(--paper-2) 100%);
+  color:var(--ink); font-family:Archivo,system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased; padding-bottom:90px;
+}
+.mono{font-family:"IBM Plex Mono",monospace}
+.wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+
+/* top bar */
+.topbar{
+  display:flex;justify-content:space-between;align-items:center;gap:12px;
+  padding:14px 28px;border-bottom:1.5px solid var(--ink);
+  font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:500;
+  position:sticky;top:0;background:color-mix(in srgb,var(--paper) 88%,transparent);
+  backdrop-filter:blur(8px);z-index:50;
+}
+.topbar .ok{color:var(--blue);font-weight:600}
+
+/* masthead */
+.mast{padding:64px 0 40px;animation:rise .7s ease both}
+.kicker{font-size:11px;letter-spacing:.22em;color:var(--brick);font-weight:600;margin-bottom:18px}
+h1{font-family:Fraunces,serif;font-weight:340;font-size:clamp(52px,8vw,104px);
+  line-height:.95;letter-spacing:-.015em;margin-left:-6px}
+h1 em{font-style:italic;font-weight:500;color:var(--blue)}
+.lede{max-width:560px;margin:22px 0 0;font-size:16.5px;line-height:1.55;color:var(--ink-soft)}
+.meta-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px}
+.chip{font-size:10.5px;letter-spacing:.06em;border:1.2px solid var(--ink);
+  border-radius:999px;padding:5px 12px;font-weight:500}
+.chip.fill{background:var(--ink);color:var(--paper)}
+
+/* mode switch */
+.mode-switch{display:inline-flex;border:1.5px solid var(--ink);border-radius:999px;overflow:hidden;margin-top:30px}
+.mode-switch button{
+  appearance:none;border:0;background:transparent;color:var(--ink);cursor:pointer;
+  font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.1em;font-weight:500;
+  padding:9px 18px;transition:background .18s,color .18s;
+}
+.mode-switch button + button{border-left:1.5px solid var(--ink)}
+.mode-switch button.on{background:var(--ink);color:var(--paper)}
+.mode-switch button:not(.on):hover{background:rgba(27,24,18,.08)}
+
+/* boards */
+.board{margin-top:72px;animation:rise .7s ease both}
+.board-head{display:flex;align-items:baseline;gap:18px;flex-wrap:wrap;
+  border-top:1.5px solid var(--ink);padding-top:14px;margin-bottom:26px}
+.idx{font-size:12px;font-weight:600;border:1.5px solid var(--ink);border-radius:50%;
+  width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.board-head h2{font-family:Fraunces,serif;font-weight:500;font-size:30px;letter-spacing:-.01em}
+.deltas{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+.deltas span{font-size:10px;letter-spacing:.04em;color:var(--ink-soft);
+  border:1px dashed var(--rule);border-radius:6px;padding:3px 8px}
+.deltas span b{color:var(--blue);font-weight:600}
+.deltas span.minus b{color:var(--brick)}
+
+.pair{display:flex;gap:34px;flex-wrap:wrap;align-items:flex-start}
+.phone-wrap{flex:1 1 330px;max-width:368px}
+.tag{display:inline-block;font-size:10px;letter-spacing:.18em;font-weight:600;
+  padding:5px 12px;margin-bottom:14px;border-radius:4px}
+.tag-before{background:var(--brick);color:#F6EFE8}
+.tag-after{background:var(--blue);color:#EAF1FA}
+
+/* phone frame */
+.phone{background:#101013;border-radius:48px;padding:11px;
+  box-shadow:0 24px 48px -18px rgba(27,24,18,.45),0 4px 10px rgba(27,24,18,.2);
+  transition:transform .25s ease,box-shadow .25s ease}
+.phone-wrap:hover .phone{transform:translateY(-5px);
+  box-shadow:0 32px 56px -18px rgba(27,24,18,.5),0 6px 14px rgba(27,24,18,.22)}
+.screen{border-radius:38px;overflow:hidden;position:relative;display:flex;flex-direction:column;
+  height:668px;color:var(--txt)}
+.screen::after{content:"";position:absolute;top:9px;left:50%;transform:translateX(-50%);
+  width:86px;height:22px;border-radius:12px;background:#101013;z-index:40}
+.scr-old{--scr-bg:var(--o-bg);--sf:var(--o-surface);--sv:var(--o-variant);--sh:var(--o-high);
+  --acc:var(--o-accent);--txt:var(--o-text);--mut:var(--o-muted);--live:var(--o-live);
+  --livebg:var(--o-livebg);--warn:var(--o-warn)}
+.scr-new{--scr-bg:var(--n-bg);--sf:var(--n-surface);--sv:var(--n-variant);--sh:var(--n-high);
+  --acc:var(--n-accent);--txt:var(--n-text);--mut:var(--n-muted);--live:var(--n-live);
+  --livebg:var(--n-livebg);--warn:var(--n-warn)}
+.sscroll{flex:1;overflow-y:auto;scrollbar-width:none;padding:34px 14px 14px;background:var(--scr-bg)}
+.sscroll::-webkit-scrollbar{display:none}
+
+/* status bar + bottom nav */
+.statusbar{position:absolute;top:0;left:0;right:0;z-index:30;display:flex;justify-content:space-between;
+  align-items:center;padding:10px 22px 0;font-size:11px;font-weight:600;color:var(--txt)}
+.sicons{display:flex;align-items:center;gap:5px}
+.sig{display:flex;align-items:flex-end;gap:1.5px;height:10px}
+.sig i{width:2.5px;background:var(--txt);border-radius:1px;display:block}
+.sig i:nth-child(1){height:4px}.sig i:nth-child(2){height:6px}
+.sig i:nth-child(3){height:8px}.sig i:nth-child(4){height:10px}
+.batt{width:19px;height:9.5px;border:1.3px solid var(--txt);border-radius:3px;position:relative;opacity:.95}
+.batt::before{content:"";position:absolute;inset:1.5px;right:5px;background:var(--txt);border-radius:1px}
+.batt::after{content:"";position:absolute;right:-3.5px;top:2.2px;width:1.8px;height:4px;
+  background:var(--txt);border-radius:0 2px 2px 0}
+.bnav{display:flex;background:var(--sf);padding:6px 4px 10px}
+.ni{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--mut);font-size:8.5px}
+.ni .nip{width:46px;height:26px;border-radius:14px;display:flex;align-items:center;justify-content:center;transition:background .2s}
+.ni.on{color:var(--acc);font-weight:600}
+.ni.on .nip{background:color-mix(in srgb,var(--acc) 16%,transparent)}
+.ni svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.9;
+  stroke-linecap:round;stroke-linejoin:round}
+.ni .fillme{fill:currentColor;stroke:none}
+
+/* ---- app UI shared ---- */
+.apphead{display:flex;align-items:center;gap:10px;margin:4px 2px 14px}
+.apphead .h1{font-size:19px;font-weight:600;letter-spacing:-.01em}
+.apphead .sub{font-size:10px;color:var(--mut);margin-top:2px}
+.apphead .rfr{margin-left:auto;width:30px;height:30px;border-radius:15px;display:flex;
+  align-items:center;justify-content:center;color:var(--mut)}
+.apphead .rfr svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sec{display:flex;align-items:center;font-size:9.5px;font-weight:600;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--mut);margin:16px 2px 8px}
+.sec .more{margin-left:auto;font-size:9px;letter-spacing:.02em;text-transform:none;
+  color:var(--acc);font-weight:600}
+.old .sec{font-size:13px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--txt)}
+.old .sec .more{font-size:11px}
+
+/* hero card */
+.hero{border-radius:24px;padding:15px 14px;background:var(--sh)}
+.old .hero{border-radius:22px;border:1px solid color-mix(in srgb,var(--acc) 35%,transparent);
+  background:linear-gradient(180deg,var(--sv) 0%,color-mix(in srgb,var(--blue) 55%,var(--sv)) 100%)}
+.hero .lab{font-size:9px;font-weight:600;letter-spacing:.1em;color:var(--acc)}
+.hero .teams{display:flex;align-items:center;gap:6px;margin:13px 0 12px}
+.hero .side{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center}
+.hero .crest{width:46px;height:46px;object-fit:contain}
+.hero .tn{font-size:11.5px;font-weight:600;line-height:1.15}
+.hero .tn.fav{color:var(--acc);font-weight:700}
+.hero .vm{font-size:8px;font-weight:700;letter-spacing:.12em;color:var(--mut)}
+.hero .vs{font-size:11px;color:var(--mut);font-weight:600}
+.hero .kick{font-size:11.5px;font-weight:600}
+.hero .venue{font-size:9.5px;color:var(--mut);margin-top:9px}
+/* countdown: old chips vs new pill */
+.cchips{display:flex;gap:8px;margin-top:10px}
+.cchip{background:var(--sh);border-radius:10px;padding:5px 13px;text-align:center}
+.cchip b{display:block;font-size:15px;font-weight:700}
+.cchip span{font-size:8px;color:var(--mut)}
+.cpill{display:inline-flex;align-items:baseline;gap:8px;margin-top:11px;
+  background:color-mix(in srgb,var(--acc) 13%,transparent);border-radius:999px;padding:7px 14px}
+.cpill span{font-size:8px;font-weight:600;letter-spacing:.1em;color:var(--mut)}
+.cpill b{font-size:11.5px;font-weight:700;color:var(--acc)}
+
+/* match row */
+.mrow{background:var(--sf);border-radius:16px;padding:9px 11px;margin-bottom:7px}
+.old .mrow{border-radius:20px}
+.mrow.fav{background:color-mix(in srgb,var(--acc) 10%,var(--sf))}
+.old .mrow.fav{border:1px solid color-mix(in srgb,var(--acc) 55%,transparent)}
+.mrow .m{display:flex;align-items:center;gap:5px}
+.mrow .crest{width:20px;height:20px;object-fit:contain;flex:none}
+.mrow .tn{flex:1;font-size:11px;font-weight:500;min-width:0;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+.mrow .tn.fav{color:var(--acc);font-weight:700}
+.mrow .tn.r{text-align:right}
+.mrow .mid{width:64px;text-align:center;font-size:13.5px;font-weight:700;flex:none}
+.mrow .mid.live{color:var(--live);font-size:12px}
+.mrow .meta{display:flex;align-items:center;gap:6px;margin-top:7px;font-size:9px;color:var(--mut);
+  white-space:nowrap;overflow:hidden}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--live);flex:none}
+.dot.sch{background:var(--acc)}.dot.fin{background:var(--mut)}.dot.warn{background:var(--warn)}
+.spill{display:inline-flex;align-items:center;gap:4px;background:var(--livebg);color:var(--live);
+  border-radius:12px;padding:2.5px 8px;font-size:9px;font-weight:700}
+.spill i{width:5px;height:5px;border-radius:50%;background:var(--live);animation:pulse 1.6s ease infinite}
+.old .mrow .meta2{margin-top:5px;font-size:9px;color:var(--mut);white-space:nowrap;overflow:hidden}
+.starrow{font-size:10px;color:var(--acc);margin-right:2px}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+/* banner (old) */
+.banner{border-radius:14px;background:color-mix(in srgb,var(--warn) 14%,transparent);
+  color:var(--warn);font-size:9.5px;padding:9px 11px;margin-bottom:12px}
+
+/* position card */
+.pcard{background:var(--sf);border-radius:16px;padding:12px 13px}
+.old .pcard{border-radius:16px}
+.pcard .r1{display:flex;align-items:center;gap:9px}
+.pcard .rank{font-size:30px;font-weight:800;color:var(--acc);letter-spacing:-.02em}
+.new .pcard .rank{font-weight:600}
+.pcard .crest{width:26px;height:26px;object-fit:contain}
+.pcard .nm{font-size:12px;font-weight:700}
+.pcard .of{font-size:9px;color:var(--mut);margin-top:1px}
+.pcard .gd{text-align:right;margin-left:auto}
+.pcard .gd b{font-size:12px;font-weight:700}
+.pcard .gd span{display:block;font-size:9px;color:var(--mut)}
+.pcard .rec{font-size:10px;color:var(--mut);margin-top:9px}
+.pcard .q{font-size:9.5px;font-weight:600;color:var(--acc);margin-top:6px}
+
+/* standings table */
+.fstrip{display:flex;align-items:center;gap:9px;background:color-mix(in srgb,var(--acc) 10%,var(--scr-bg));
+  border-radius:16px;padding:10px 12px;margin-bottom:12px}
+.fstrip .crest{width:24px;height:24px;object-fit:contain}
+.fstrip .nm{font-size:12px;font-weight:700;color:var(--acc)}
+.fstrip .rec{font-size:9px;color:var(--mut)}
+.fstrip .pos{margin-left:auto;text-align:right}
+.fstrip .pos b{font-size:15px;font-weight:700;color:var(--acc)}
+.fstrip .pos span{display:block;font-size:9px;color:var(--mut)}
+.thead,.trow{display:grid;grid-template-columns:8px 20px 17px 1fr 20px 20px 20px 20px 26px 26px;
+  gap:3px;align-items:center}
+.thead{font-size:8px;font-weight:600;color:var(--mut);padding:2px 8px 6px;text-align:center}
+.thead .l{text-align:left}
+.trow{border-radius:10px;padding:5.5px 8px;font-size:10px;font-weight:500;margin-bottom:2px}
+.trow.hl{background:color-mix(in srgb,var(--acc) 14%,transparent);font-weight:600}
+.trow .club{display:flex;align-items:center;gap:5px;min-width:0;font-size:10px;text-align:left}
+.trow .club span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trow .club span.fav{color:var(--acc);font-weight:700}
+.trow .crest{width:15px;height:15px;object-fit:contain;flex:none}
+.trow .c{text-align:center}
+.trow .pts{font-weight:700}
+.qbar{width:3px;height:15px;border-radius:2px;background:transparent}
+.qbar.ucl{background:var(--acc)}
+.qbar.europa{background:var(--warn)}
+.qbar.releg{background:var(--live)}
+.ellipsis{text-align:center;color:var(--mut);font-size:10px;padding:2px 0}
+.old thead,.old .trow{grid-template-columns:20px 17px 1fr 20px 20px 20px 20px 26px 26px}
+.old .qbar{display:none}
+
+/* ---- home screen (widget board) ---- */
+.homescreen{border-radius:38px;overflow:hidden;position:relative;display:flex;flex-direction:column;
+  height:668px;color:#fff;padding:38px 16px 18px;
+  background:
+    radial-gradient(120% 70% at 80% 0%,#1E4A5F 0%,transparent 55%),
+    radial-gradient(120% 90% at 10% 100%,#0E2C1E 0%,transparent 55%),
+    linear-gradient(180deg,#0B1B28 0%,#091318 100%)}
+.hs-clock{font-family:Roboto,sans-serif;font-weight:300;font-size:47px;letter-spacing:-.02em}
+.hs-date{font-size:11px;color:rgba(255,255,255,.72);margin-top:2px}
+.wtile{margin-top:22px;border-radius:18px;color:var(--wtxt)}
+.w-old{--wbg:#0B1E33;--wtxt:#F2F6FC;--wmut:#93A5C2;--wacc:#4A83E8;--wlive:#E5484D;
+  background:var(--wbg);padding:11px 12px}
+.w-new{--wbg:#0E1626;--wtxt:#F5F8FD;--wmut:#9AAAC6;--wacc:#6EA8FF;--wlive:#FF5C6E;
+  background:var(--wbg);padding:13px 14px}
+.whead{display:flex;align-items:center;gap:6px}
+.whead .wl{font-size:9px;font-weight:700;letter-spacing:.06em;color:var(--wacc);flex:1}
+.wpill{display:inline-flex;align-items:center;gap:3.5px;background:var(--n-livebg);
+  border-radius:8px;padding:2px 6px;font-size:8px;font-weight:700;color:var(--wlive)}
+.w-old .wpill{background:#3A1420}
+.wpill i{width:5px;height:5px;border-radius:50%;background:var(--wlive);animation:pulse 1.6s ease infinite}
+.whead .rr{color:var(--wmut);font-size:12px;line-height:1}
+.wsub{font-size:8.5px;color:var(--wmut);margin-top:3px}
+.wrow{display:flex;align-items:center;gap:6px;margin-top:10px}
+.wrow .crest{width:21px;height:21px;object-fit:contain}
+.wrow .fx{font-size:11.5px;font-weight:700;color:var(--wtxt);flex:1}
+.wrow .kx{font-size:9.5px;color:var(--wmut)}
+.wrow2{display:flex;align-items:center;gap:6px;margin-top:8px}
+.wchips{display:flex;gap:5px}
+.wchip{background:#142135;border-radius:7px;padding:3px 7px;font-size:9.5px;font-weight:700;color:var(--wtxt)}
+.wchip small{font-size:7.5px;color:var(--wmut);font-weight:500;margin-left:1px}
+.wcd{font-size:10px;font-weight:700;color:var(--wacc)}
+.wpos{margin-left:auto;font-size:9px;font-weight:700;color:var(--wacc)}
+.hs-icons{display:flex;justify-content:space-around;margin-top:auto;padding:0 6px 16px}
+.hs-icons .ic{width:42px;height:42px;border-radius:13px;background:rgba(255,255,255,.13);
+  display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
+.hs-dock{background:rgba(255,255,255,.14);border-radius:22px;display:flex;justify-content:space-around;padding:9px 6px}
+.hs-dock svg{width:18px;height:18px;stroke:#fff;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.hs-dock .fillme{fill:#fff;stroke:none}
+.wlrow{display:flex;align-items:center;gap:5px;margin-top:6px}
+.wlrow .ab{font-size:9.5px;flex:1;white-space:nowrap;overflow:hidden}
+.wlrow .ab.l{text-align:right}
+.wlrow .crest{width:13px;height:13px;object-fit:contain;flex:none}
+.wlrow .mid{width:46px;text-align:center;font-size:9.5px;color:var(--wmut);flex:none}
+.wlrow .mid.live{color:var(--wlive);font-weight:700}
+.wtoday{font-size:8.5px;font-weight:700;letter-spacing:.06em;color:var(--wacc);margin-top:10px}
+.wmore{font-size:8.5px;color:var(--wmut);margin-top:5px}
+
+/* ---- anatomy board ---- */
+.anat{display:grid;grid-template-columns:1fr 1fr;gap:30px}
+.anat-col{border:1.5px solid var(--rule);border-radius:18px;padding:24px 26px;background:
+  color-mix(in srgb,#fff 40%,var(--paper))}
+.anat-col h3{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.18em;
+  font-weight:600;margin-bottom:16px;display:flex;align-items:center;gap:10px}
+.anat-col h3 .dotc{width:9px;height:9px;border-radius:50%}
+.anat-col.b h3 .dotc{background:var(--brick)}
+.anat-col.a h3 .dotc{background:var(--blue)}
+.anat .demo{background:var(--scr-bg);border-radius:14px;padding:14px;max-width:400px;margin:0 auto 18px}
+.callouts{list-style:none;display:flex;flex-direction:column;gap:9px}
+.callouts li{font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--ink-soft);
+  display:flex;gap:10px;line-height:1.45}
+.callouts li::before{content:"→";flex:none}
+.callouts li b{color:var(--ink);font-weight:600}
+.callouts li.good::before{content:"+";color:var(--blue);font-weight:700}
+.callouts li.bad::before{content:"−";color:var(--brick);font-weight:700}
+
+/* ---- tokens board ---- */
+.tokens{display:grid;grid-template-columns:1.35fr 1fr;gap:30px}
+.tok-card{border:1.5px solid var(--rule);border-radius:18px;padding:22px 24px;
+  background:color-mix(in srgb,#fff 40%,var(--paper))}
+.tok-card h3{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.18em;
+  font-weight:600;margin-bottom:16px}
+.pal-row{display:flex;align-items:flex-start;gap:10px;margin-bottom:14px}
+.pal-row .lbl{font-family:"IBM Plex Mono",monospace;font-size:9.5px;letter-spacing:.14em;
+  color:var(--ink-soft);width:52px;flex:none;padding-top:16px;font-weight:600}
+.swatches{display:flex;gap:7px;flex-wrap:wrap}
+.sw{width:64px}
+.sw .c{height:44px;border-radius:9px;border:1px solid rgba(0,0,0,.12)}
+.sw .hx{font-family:"IBM Plex Mono",monospace;font-size:8.5px;color:var(--ink-soft);
+  margin-top:5px;letter-spacing:.02em}
+.sw .nm{font-size:8.5px;color:var(--ink);font-weight:600}
+.radii{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
+.rad{display:flex;flex-direction:column;align-items:center;gap:7px}
+.rad .box{width:56px;height:44px;background:var(--blue);opacity:.92}
+.rad .dp{font-family:"IBM Plex Mono",monospace;font-size:9.5px;color:var(--ink-soft)}
+.type-spec{margin-top:16px;border-top:1px dashed var(--rule);padding-top:14px}
+.type-spec .t{font-family:Roboto,sans-serif;font-size:20px;font-weight:600;letter-spacing:-.01em}
+.type-spec .d{font-family:"IBM Plex Mono",monospace;font-size:9.5px;color:var(--ink-soft);margin-top:6px}
+
+/* footer */
+.foot{margin-top:80px;border-top:1.5px solid var(--ink);padding-top:14px;
+  display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  font-size:10px;letter-spacing:.08em;color:var(--ink-soft)}
+
+/* mode filtering */
+body[data-mode="before"] .phone-wrap.after{display:none}
+body[data-mode="after"] .phone-wrap.before{display:none}
+body[data-mode="before"] .anat-col.a,
+body[data-mode="after"] .anat-col.b{opacity:.25;filter:grayscale(1)}
+
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.board:nth-of-type(odd){animation-delay:.08s}
+
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+}
+@media (max-width:760px){
+  .pair{gap:22px}.phone-wrap{flex:1 1 100%;max-width:none}
+  .anat,.tokens{grid-template-columns:1fr}
+  .deltas{margin-left:0}
+}
+</style>
+</head>
+<body data-mode="both">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2.5"/><path d="M16 3v4M8 3v4M3 10.5h18"/></symbol>
+    <symbol id="i-cup" viewBox="0 0 24 24"><circle cx="12" cy="9" r="5.5"/><path d="m8.8 13.2-1 7.3 4.2-2.2 4.2 2.2-1-7.3"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15.5" cy="7" r="2.4"/><circle cx="9.5" cy="17" r="2.4"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1M20.5 3.5v5h-5"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 6.5v11l9-5.5z"/></symbol>
+    <symbol id="i-msg" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-5.4A8 8 0 1 1 21 12z"/></symbol>
+    <symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8h3l2-2.5h6L17 8h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.4"/></symbol>
+  </defs>
+</svg>
+
+<header class="topbar mono">
+  <span>EPL Match Center · Redesign Review</span>
+  <span class="ok">✓ assembleDebug — build passing</span>
+</header>
+
+<div class="wrap">
+
+  <!-- MASTHEAD -->
+  <section class="mast">
+    <div class="kicker mono">CASE STUDY №01 — UI SIMPLIFICATION</div>
+    <h1>Quiet <em>Modern.</em></h1>
+    <p class="lede">Swiss-minimal applied to the OLED navy identity — one accent, tonal surfaces,
+      zero chrome. Same data, same WIB honesty, half the noise.</p>
+    <div class="meta-chips mono">
+      <span class="chip fill">9 files touched</span>
+      <span class="chip">1 accent color</span>
+      <span class="chip">5 radii (was 10)</span>
+      <span class="chip">0 borders · 0 gradients</span>
+      <span class="chip">titles set once in theme</span>
+    </div>
+    <div class="mode-switch" role="group" aria-label="Preview mode">
+      <button data-m="before">BEFORE</button>
+      <button data-m="after">AFTER</button>
+      <button data-m="both" class="on">BOTH</button>
+    </div>
+  </section>
+
+  <!-- BOARD A — DASHBOARD -->
+  <section class="board">
+    <header class="board-head">
+      <span class="idx mono">A</span><h2>Dashboard</h2>
+      <div class="deltas mono">
+        <span class="minus"><b>−</b> gradient hero</span>
+        <span class="minus"><b>−</b> hero border</span>
+        <span class="minus"><b>−</b> ★ glyphs</span>
+        <span><b>+</b> single countdown pill</span>
+        <span><b>+</b> flat surfaceHigh</span>
+      </div>
+    </header>
+    <div class="pair">
+
+      <!-- BEFORE dashboard -->
+      <figure class="phone-wrap before">
+        <figcaption class="tag tag-before mono">BEFORE</figcaption>
+        <div class="phone"><div class="screen scr-old old">
+          <div class="statusbar mono"><span>20:49</span>
+            <span class="sicons"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="batt"></span></span>
+          </div>
+          <div class="sscroll">
+            <div class="apphead">
+              <div><div class="h1">EPL Match Center</div><div class="sub">Updated 4 min ago</div></div>
+              <span class="rfr"><svg><use href="#i-refresh"/></svg></span>
+            </div>
+            <div class="hero">
+              <div class="lab">NEXT MATCH — CHELSEA</div>
+              <div class="teams">
+                <div class="side"><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_chelsea.png" alt="">
+                  <div class="tn fav">Chelsea</div><div class="vm">HOME</div></div>
+                <div class="vs">VS</div>
+                <div class="side"><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_arsenal.png" alt="">
+                  <div class="tn">Arsenal</div><div class="vm">AWAY</div></div>
+              </div>
+              <div class="kick">Sun 28 Dec · 21:00 WIB</div>
+              <div class="cchips">
+                <div class="cchip"><b>2</b><span>days</span></div>
+                <div class="cchip"><b>04</b><span>hrs</span></div>
+                <div class="cchip"><b>31</b><span>min</span></div>
+              </div>
+              <div class="venue">Venue: Stamford Bridge, London</div>
+            </div>
+            <div class="sec">Live now</div>
+            <div class="mrow">
+              <div class="m">
+                <span class="tn r">Liverpool</span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_liverpool.png" alt="">
+                <span class="mid live">2 – 1</span>
+                <img class="crest" src="../app/src/main/res/drawable-nodpi/badge_manchester_city.png" alt=""><span class="tn">Man City</span>
+              </div>
+              <div class="meta"><span class="spill"><i></i>LIVE · 67'</span></div>
+              <div class="meta2">In play — live score hidden on your plan · Anfield</div>
+            </div>
+            <div class="mrow">
+              <div class="m">
+                <span class="tn r">Tottenham</span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_tottenham_hotspur.png" alt="">
+                <span class="mid live">LIVE*</span>
+                <img class="crest" src="../app/src/main/res/drawable-nodpi/badge_aston_villa.png" alt=""><span class="tn">Aston Villa</span>
+              </div>
+              <div class="meta"><span class="spill"><i></i>LIVE</span></div>
+              <div class="meta2">In play — live score hidden on your plan</div>
+            </div>
+            <div class="sec">Today's fixtures<span class="more">See all</span></div>
+            <div class="mrow fav">
+              <div class="m">
+                <span class="tn r fav">Chelsea<span class="starrow">★</span></span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_chelsea.png" alt="">
+                <span class="mid">21:00</span>
+                <img class="crest" src="../app/src/main/res/drawable-nodpi/badge_arsenal.png" alt=""><span class="tn">Arsenal</span>
+              </div>
+              <div class="meta"><span class="spill" style="background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc)"><i style="background:var(--acc);animation:none"></i>Scheduled</span></div>
+              <div class="meta2">Kick-off 21:00 WIB · Stamford Bridge</div>
+            </div>
+            <div class="mrow">
+              <div class="m">
+                <span class="tn r">Everton</span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_everton.png" alt="">
+                <span class="mid">23:15</span>
+                <img class="crest" src="../app/src/main/res/drawable-nodpi/badge_fulham.png" alt=""><span class="tn">Fulham</span>
+              </div>
+              <div class="meta"><span class="spill" style="background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc)"><i style="background:var(--acc);animation:none"></i>Scheduled</span></div>
+              <div class="meta2">Kick-off 23:15 WIB · Goodison Park</div>
+            </div>
+            <div class="sec">League position<span class="more">Full table</span></div>
+            <div class="pcard">
+              <div class="r1">
+                <div class="rank">#4</div>
+                <img class="crest" src="../app/src/main/res/drawable-nodpi/badge_chelsea.png" alt="">
+                <div><div class="nm">Chelsea</div><div class="of">of 20 · 36 pts</div></div>
+                <div class="gd"><b>GD +12</b><span>GF 34 · GA 22</span></div>
+              </div>
+              <div class="rec">P 19&nbsp;&nbsp;&nbsp;W 11&nbsp;&nbsp;&nbsp;D 3&nbsp;&nbsp;&nbsp;L 5</div>
+              <div class="q">Champions League</div>
+            </div>
+          </div>
+          <div class="bnav">
+            <span class="ni on"><span class="nip"><svg><use href="#i-home"/></svg></span>Home</span>
+            <span class="ni"><span class="nip"><svg><use href="#i-cal"/></svg></span>Fixtures</span>
+            <span class="ni"><span class="nip"><svg><use href="#i-cup"/></svg></span>Table</span>
+            <span class="ni"><span class="nip"><svg><use href="#i-star"/></svg></span>My Club</span>
+            <span class="ni"><span class="nip"><svg><use href="#i-gear"/></svg></span>Settings</span>
+          </div>
+        </div></div>
+      </figure>
+
+      <!-- AFTER dashboard -->
+      <figure class="phone-wrap after">
+        <figcaption class="tag tag-after mono">AFTER</figcaption>
+        <div class="phone"><div class="screen scr-new new">
+          <div class="statusbar mono"><span>20:49</span>
+            <span class="sicons"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="batt"></span></span>
+          </div>
+          <div class="sscroll">
+            <div class="apphead">
+              <div><div class="h1">Match Center</div><div class="sub">Updated 4 min ago</div></div>
+              <span class="rfr"><svg><use href="#i-refresh"/></svg></span>
+            </div>
+            <div class="hero">
+              <div class="lab">NEXT MATCH — CHELSEA</div>
+              <div class="teams">
+                <div class="side"><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_chelsea.png" alt="">
+                  <div class="tn fav">Chelsea</div><div class="vm">HOME</div></div>
+                <div class="vs">vs</div>
+                <div class="side"><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_arsenal.png" alt="">
+                  <div class="tn">Arsenal</div><div class="vm">AWAY</div></div>
+              </div>
+              <div class="kick">Sun 28 Dec · 21:00 WIB</div>
+              <div class="cpill"><span>KICK-OFF IN</span><b>2d 04h 31m</b></div>
+              <div class="venue">Venue: Stamford Bridge, London</div>
+            </div>
+            <div class="sec">Live now</div>
+            <div class="mrow">
+              <div class="m">
+                <span class="tn r">Liverpool</span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_liverpool.png" alt="">
+                <span class="mid live">2 – 1</span>
+                <img class="crest" src="../app/src/main/res/drawable-nodpi/badge_manchester_city.png" alt=""><span class="tn">Man City</span>
+              </div>
+              <div class="meta"><i class="dot"></i>LIVE · 67' · Anfield</div>
+            </div>
+            <div class="mrow">
+              <div class="m">
+                <span class="tn r">Tottenham</span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_tottenham_hotspur.png" alt="">
+                <span class="mid live">LIVE</span>
+                <img class="crest" src="../app/src/main/res/drawable-nodpi/badge_aston_villa.png" alt=""><span class="tn">Aston Villa</span>
+              </div>
+              <div class="meta"><i class="dot"></i>LIVE · Villa Park</div>
+            </div>
+            <div class="sec">Today's fixtures<span class="more">See all</span></div>
+            <div class="mrow fav">
+              <div class="m">
+                <span class="tn r fav">Chelsea</span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_chelsea.png" alt="">
+                <span class="mid">21:00</span>
+                <img class="crest" src="../app/src/main/res/drawable-nodpi/badge_arsenal.png" alt=""><span class="tn">Arsenal</span>
+              </div>
+              <div class="meta"><i class="dot sch"></i>Scheduled · Stamford Bridge</div>
+            </div>
+            <div class="mrow">
+              <div class="m">
+                <span class="tn r">Everton</span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_everton.png" alt="">
+                <span class="mid">23:15</span>
+                <img class="crest" src="../app/src/main/res/drawable-nodpi/badge_fulham.png" alt=""><span class="tn">Fulham</span>
+              </div>
+              <div class="meta"><i class="dot sch"></i>Scheduled · Goodison Park</div>
+            </div>
+            <div class="sec">League position<span class="more">Full table</span></div>
+            <div class="pcard">
+              <div class="r1">
+                <div class="rank">#4</div>
+                <img class="crest" src="../app/src/main/res/drawable-nodpi/badge_chelsea.png" alt="">
+                <div><div class="nm">Chelsea</div><div class="of">of 20 · 36 pts</div></div>
+                <div class="gd"><b>GD +12</b><span>GF 34 · GA 22</span></div>
+              </div>
+              <div class="rec">P 19&nbsp;&nbsp;&nbsp;W 11&nbsp;&nbsp;&nbsp;D 3&nbsp;&nbsp;&nbsp;L 5</div>
+              <div class="q">Champions League</div>
+            </div>
+          </div>
+          <div class="bnav">
+            <span class="ni on"><span class="nip"><svg><use href="#i-home"/></svg></span>Home</span>
+            <span class="ni"><span class="nip"><svg><use href="#i-cal"/></svg></span>Fixtures</span>
+            <span class="ni"><span class="nip"><svg><use href="#i-cup"/></svg></span>Table</span>
+            <span class="ni"><span class="nip"><svg><use href="#i-star"/></svg></span>My Club</span>
+            <span class="ni"><span class="nip"><svg><use href="#i-gear"/></svg></span>Settings</span>
+          </div>
+        </div></div>
+      </figure>
+    </div>
+  </section>
+
+  <!-- BOARD B — MATCH ROW ANATOMY -->
+  <section class="board">
+    <header class="board-head">
+      <span class="idx mono">B</span><h2>Match row — anatomy</h2>
+      <div class="deltas mono">
+        <span class="minus"><b>−</b> status pill box</span>
+        <span class="minus"><b>−</b> second meta line</span>
+        <span><b>+</b> status dot · one line</span>
+        <span><b>+</b> favorite = tint + weight</span>
+      </div>
+    </header>
+    <div class="anat">
+      <div class="anat-col b">
+        <h3 class="mono"><span class="dotc"></span>BEFORE — 3 boxes, 2 meta lines, 4 weights</h3>
+        <div class="demo scr-old old">
+          <div class="mrow fav">
+            <div class="m">
+              <span class="tn r fav">Chelsea<span class="starrow">★</span></span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_chelsea.png" alt="">
+              <span class="mid">21:00</span>
+              <img class="crest" src="../app/src/main/res/drawable-nodpi/badge_arsenal.png" alt=""><span class="tn">Arsenal</span>
+            </div>
+            <div class="meta"><span class="spill" style="background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc)"><i style="background:var(--acc);animation:none"></i>Scheduled</span></div>
+            <div class="meta2">Kick-off 21:00 WIB · Stamford Bridge</div>
+          </div>
+          <div class="mrow">
+            <div class="m">
+              <span class="tn r">Liverpool</span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_liverpool.png" alt="">
+              <span class="mid live">2 – 1</span>
+              <img class="crest" src="../app/src/main/res/drawable-nodpi/badge_manchester_city.png" alt=""><span class="tn">Man City</span>
+            </div>
+            <div class="meta"><span class="spill"><i></i>LIVE · 67'</span></div>
+            <div class="meta2">In play — live score hidden on your plan · Anfield</div>
+          </div>
+        </div>
+        <ul class="callouts">
+          <li class="bad"><span><b>Pill + meta2</b> — status stated twice per row</span></li>
+          <li class="bad"><span><b>★ glyph</b> — dated; favorite already marked 3 ways</span></li>
+          <li class="bad"><span><b>Border + tint + color + bold</b> — four signals, one meaning</span></li>
+          <li class="bad"><span><b>20dp radius</b> — floats free of the shared scale</span></li>
+        </ul>
+      </div>
+      <div class="anat-col a">
+        <h3 class="mono"><span class="dotc"></span>AFTER — one dot, one line, one signal</h3>
+        <div class="demo scr-new new">
+          <div class="mrow fav">
+            <div class="m">
+              <span class="tn r fav">Chelsea</span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_chelsea.png" alt="">
+              <span class="mid">21:00</span>
+              <img class="crest" src="../app/src/main/res/drawable-nodpi/badge_arsenal.png" alt=""><span class="tn">Arsenal</span>
+            </div>
+            <div class="meta"><i class="dot sch"></i>Scheduled · Stamford Bridge</div>
+          </div>
+          <div class="mrow">
+            <div class="m">
+              <span class="tn r">Liverpool</span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_liverpool.png" alt="">
+              <span class="mid live">2 – 1</span>
+              <img class="crest" src="../app/src/main/res/drawable-nodpi/badge_manchester_city.png" alt=""><span class="tn">Man City</span>
+            </div>
+            <div class="meta"><i class="dot"></i>LIVE · 67' · Anfield</div>
+          </div>
+        </div>
+        <ul class="callouts">
+          <li class="good"><span><b>Dot + meta</b> — status color survives, box removed</span></li>
+          <li class="good"><span><b>Favorite</b> = tint + accent + SemiBold (still 2+ cues)</span></li>
+          <li class="good"><span><b>16dp radius</b> — from the shared shape scale</span></li>
+          <li class="good"><span><b>Weights in theme</b> — rows carry no font overrides</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- BOARD C — STANDINGS -->
+  <section class="board">
+    <header class="board-head">
+      <span class="idx mono">C</span><h2>Standings</h2>
+      <div class="deltas mono">
+        <span class="minus"><b>−</b> duplicated table</span>
+        <span><b>+</b> favorite strip</span>
+        <span><b>+</b> qualification edge bars</span>
+      </div>
+    </header>
+    <div class="pair">
+
+      <!-- BEFORE standings -->
+      <figure class="phone-wrap before">
+        <figcaption class="tag tag-before mono">BEFORE</figcaption>
+        <div class="phone"><div class="screen scr-old old">
+          <div class="statusbar mono"><span>20:49</span>
+            <span class="sicons"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="batt"></span></span>
+          </div>
+          <div class="sscroll">
+            <div class="apphead">
+              <div><div class="h1">Premier League Table</div><div class="sub">Season 2026-27 · 20 clubs</div></div>
+              <span class="rfr"><svg><use href="#i-refresh"/></svg></span>
+            </div>
+            <div class="sec">Around your club</div>
+            <div class="thead"><span>#</span><span></span><span class="l">Club</span><span>P</span><span>W</span><span>D</span><span>L</span><span>GD</span><span>Pts</span></div>
+            <div class="trow"><span class="c">2</span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_manchester_city.png" alt=""><span class="club"><span>Man City</span></span><span class="c">19</span><span class="c">13</span><span class="c">3</span><span class="c">3</span><span class="c">+21</span><span class="c pts">42</span></div>
+            <div class="trow"><span class="c">3</span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_liverpool.png" alt=""><span class="club"><span>Liverpool</span></span><span class="c">19</span><span class="c">12</span><span class="c">5</span><span class="c">2</span><span class="c">+18</span><span class="c pts">41</span></div>
+            <div class="trow hl"><span class="c">4</span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_chelsea.png" alt=""><span class="club"><span>Chelsea</span></span><span class="c">19</span><span class="c">11</span><span class="c">3</span><span class="c">5</span><span class="c">+12</span><span class="c pts">36</span></div>
+            <div class="trow"><span class="c">5</span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_tottenham_hotspur.png" alt=""><span class="club"><span>Tottenham</span></span><span class="c">19</span><span class="c">10</span><span class="c">3</span><span class="c">6</span><span class="c">+9</span><span class="c pts">33</span></div>
+            <div class="trow"><span class="c">6</span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_newcastle_united.png" alt=""><span class="club"><span>Newcastle</span></span><span class="c">19</span><span class="c">9</span><span class="c">4</span><span class="c">6</span><span class="c">+7</span><span class="c pts">31</span></div>
+            <div class="sec">Full table</div>
+            <div class="thead"><span>#</span><span></span><span class="l">Club</span><span>P</span><span>W</span><span>D</span><span>L</span><span>GD</span><span>Pts</span></div>
+            <div class="trow"><span class="c">1</span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_arsenal.png" alt=""><span class="club"><span>Arsenal</span></span><span class="c">19</span><span class="c">14</span><span class="c">2</span><span class="c">3</span><span class="c">+24</span><span class="c pts">44</span></div>
+            <div class="trow"><span class="c">2</span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_manchester_city.png" alt=""><span class="club"><span>Man City</span></span><span class="c">19</span><span class="c">13</span><span class="c">3</span><span class="c">3</span><span class="c">+21</span><span class="c pts">42</span></div>
+            <div class="trow"><span class="c">3</span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_liverpool.png" alt=""><span class="club"><span>Liverpool</span></span><span class="c">19</span><span class="c">12</span><span class="c">5</span><span class="c">2</span><span class="c">+18</span><span class="c pts">41</span></div>
+            <div class="trow hl"><span class="c">4</span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_chelsea.png" alt=""><span class="club"><span>Chelsea</span></span><span class="c">19</span><span class="c">11</span><span class="c">3</span><span class="c">5</span><span class="c">+12</span><span class="c pts">36</span></div>
+            <div class="ellipsis">⋮</div>
+            <div class="trow"><span class="c">18</span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_leeds_united.png" alt=""><span class="club"><span>Leeds</span></span><span class="c">19</span><span class="c">4</span><span class="c">3</span><span class="c">12</span><span class="c">−18</span><span class="c pts">15</span></div>
+            <div class="trow"><span class="c">19</span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_wolverhampton_wanderers.png" alt=""><span class="club"><span>Wolves</span></span><span class="c">19</span><span class="c">3</span><span class="c">3</span><span class="c">13</span><span class="c">−22</span><span class="c pts">12</span></div>
+            <div class="trow"><span class="c">20</span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_coventry.png" alt=""><span class="club"><span>Coventry</span></span><span class="c">19</span><span class="c">2</span><span class="c">4</span><span class="c">13</span><span class="c">−25</span><span class="c pts">10</span></div>
+          </div>
+          <div class="bnav">
+            <span class="ni"><span class="nip"><svg><use href="#i-home"/></svg></span>Home</span>
+            <span class="ni"><span class="nip"><svg><use href="#i-cal"/></svg></span>Fixtures</span>
+            <span class="ni on"><span class="nip"><svg><use href="#i-cup"/></svg></span>Table</span>
+            <span class="ni"><span class="nip"><svg><use href="#i-star"/></svg></span>My Club</span>
+            <span class="ni"><span class="nip"><svg><use href="#i-gear"/></svg></span>Settings</span>
+          </div>
+        </div></div>
+      </figure>
+
+      <!-- AFTER standings -->
+      <figure class="phone-wrap after">
+        <figcaption class="tag tag-after mono">AFTER</figcaption>
+        <div class="phone"><div class="screen scr-new new">
+          <div class="statusbar mono"><span>20:49</span>
+            <span class="sicons"><span class="sig"><i></i><i></i><i></i><i></i></span><span class="batt"></span></span>
+          </div>
+          <div class="sscroll">
+            <div class="apphead">
+              <div><div class="h1">Premier League Table</div><div class="sub">Season 2026-27 · 20 clubs</div></div>
+              <span class="rfr"><svg><use href="#i-refresh"/></svg></span>
+            </div>
+            <div class="fstrip">
+              <img class="crest" src="../app/src/main/res/drawable-nodpi/badge_chelsea.png" alt="">
+              <div><div class="nm">Chelsea</div><div class="rec">19 played · W11 D3 L5</div></div>
+              <div class="pos"><b>#4</b><span>36 pts · GD +12</span></div>
+            </div>
+            <div class="sec">Full table</div>
+            <div class="thead"><span></span><span>#</span><span></span><span class="l">Club</span><span>P</span><span>W</span><span>D</span><span>L</span><span>GD</span><span>Pts</span></div>
+            <div class="trow"><span class="qbar ucl"></span><span class="c">1</span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_arsenal.png" alt=""><span class="club"><span>Arsenal</span></span><span class="c">19</span><span class="c">14</span><span class="c">2</span><span class="c">3</span><span class="c">+24</span><span class="c pts">44</span></div>
+            <div class="trow"><span class="qbar ucl"></span><span class="c">2</span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_manchester_city.png" alt=""><span class="club"><span>Man City</span></span><span class="c">19</span><span class="c">13</span><span class="c">3</span><span class="c">3</span><span class="c">+21</span><span class="c pts">42</span></div>
+            <div class="trow"><span class="qbar ucl"></span><span class="c">3</span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_liverpool.png" alt=""><span class="club"><span>Liverpool</span></span><span class="c">19</span><span class="c">12</span><span class="c">5</span><span class="c">2</span><span class="c">+18</span><span class="c pts">41</span></div>
+            <div class="trow hl"><span class="qbar ucl"></span><span class="c">4</span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_chelsea.png" alt=""><span class="club"><span class="fav">Chelsea</span></span><span class="c">19</span><span class="c">11</span><span class="c">3</span><span class="c">5</span><span class="c">+12</span><span class="c pts">36</span></div>
+            <div class="trow"><span class="qbar europa"></span><span class="c">5</span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_tottenham_hotspur.png" alt=""><span class="club"><span>Tottenham</span></span><span class="c">19</span><span class="c">10</span><span class="c">3</span><span class="c">6</span><span class="c">+9</span><span class="c pts">33</span></div>
+            <div class="trow"><span class="qbar"></span><span class="c">6</span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_newcastle_united.png" alt=""><span class="club"><span>Newcastle</span></span><span class="c">19</span><span class="c">9</span><span class="c">4</span><span class="c">6</span><span class="c">+7</span><span class="c pts">31</span></div>
+            <div class="trow"><span class="qbar"></span><span class="c">7</span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_aston_villa.png" alt=""><span class="club"><span>Aston Villa</span></span><span class="c">19</span><span class="c">8</span><span class="c">6</span><span class="c">5</span><span class="c">+5</span><span class="c pts">30</span></div>
+            <div class="ellipsis">⋮</div>
+            <div class="trow"><span class="qbar releg"></span><span class="c">18</span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_leeds_united.png" alt=""><span class="club"><span>Leeds</span></span><span class="c">19</span><span class="c">4</span><span class="c">3</span><span class="c">12</span><span class="c">−18</span><span class="c pts">15</span></div>
+            <div class="trow"><span class="qbar releg"></span><span class="c">19</span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_wolverhampton_wanderers.png" alt=""><span class="club"><span>Wolves</span></span><span class="c">19</span><span class="c">3</span><span class="c">3</span><span class="c">13</span><span class="c">−22</span><span class="c pts">12</span></div>
+            <div class="trow"><span class="qbar releg"></span><span class="c">20</span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_coventry.png" alt=""><span class="club"><span>Coventry</span></span><span class="c">19</span><span class="c">2</span><span class="c">4</span><span class="c">13</span><span class="c">−25</span><span class="c pts">10</span></div>
+          </div>
+          <div class="bnav">
+            <span class="ni"><span class="nip"><svg><use href="#i-home"/></svg></span>Home</span>
+            <span class="ni"><span class="nip"><svg><use href="#i-cal"/></svg></span>Fixtures</span>
+            <span class="ni on"><span class="nip"><svg><use href="#i-cup"/></svg></span>Table</span>
+            <span class="ni"><span class="nip"><svg><use href="#i-star"/></svg></span>My Club</span>
+            <span class="ni"><span class="nip"><svg><use href="#i-gear"/></svg></span>Settings</span>
+          </div>
+        </div></div>
+      </figure>
+    </div>
+  </section>
+
+  <!-- BOARD D — WIDGET -->
+  <section class="board">
+    <header class="board-head">
+      <span class="idx mono">D</span><h2>Widget — 4×2 on the home screen</h2>
+      <div class="deltas mono">
+        <span class="minus"><b>−</b> chip boxes</span>
+        <span><b>+</b> accent-text countdown</span>
+        <span><b>+</b> synced palette</span>
+        <span><b>+</b> fixtures in every tier</span>
+        <span><b>+</b> all fixtures on 4×4</span>
+        <span class="minus"><b>−</b> plan nag text</span>
+      </div>
+    </header>
+    <div class="pair">
+
+      <!-- BEFORE widget -->
+      <figure class="phone-wrap before">
+        <figcaption class="tag tag-before mono">BEFORE</figcaption>
+        <div class="phone"><div class="homescreen">
+          <div class="hs-clock">20:49</div>
+          <div class="hs-date">Sun, Dec 28</div>
+          <div class="wtile w-old">
+            <div class="whead">
+              <span class="wl">EPL MATCH CENTER</span>
+              <span class="wpill"><i></i>LIVE</span>
+              <span class="rr">↻</span>
+            </div>
+            <div class="wsub">Updated 20:45</div>
+            <div class="wrow">
+              <img class="crest" src="../app/src/main/res/drawable-nodpi/badge_chelsea.png" alt="">
+              <span class="fx">H · CHE vs ARS</span>
+              <span class="kx">Sun 28 Dec · 21:00</span>
+            </div>
+            <div class="wrow2">
+              <span class="wchips">
+                <span class="wchip">2<small>d</small></span>
+                <span class="wchip">04<small>h</small></span>
+                <span class="wchip">31<small>m</small></span>
+              </span>
+              <span class="wpos">CHE #4 · 36 pts</span>
+            </div>
+          </div>
+          <div class="hs-icons">
+            <span class="ic">⚽</span><span class="ic">M</span><span class="ic">F</span><span class="ic">T</span>
+          </div>
+          <div class="hs-dock">
+            <svg><use href="#i-play"/></svg><svg><use href="#i-msg"/></svg><svg><use href="#i-cam"/></svg><svg><use href="#i-cal"/></svg>
+          </div>
+        </div></div>
+      </figure>
+
+      <!-- AFTER widget -->
+      <figure class="phone-wrap after">
+        <figcaption class="tag tag-after mono">AFTER</figcaption>
+        <div class="phone"><div class="homescreen">
+          <div class="hs-clock">20:49</div>
+          <div class="hs-date">Sun, Dec 28</div>
+          <div class="wtile w-new">
+            <div class="whead">
+              <span class="wl">EPL MATCH CENTER</span>
+              <span class="wpos">CHE #4 · 36</span>
+              <span class="wpill"><i></i>LIVE</span>
+              <span class="rr">↻</span>
+            </div>
+            <div class="wsub">Updated 20:45</div>
+            <div class="wrow">
+              <img class="crest" src="../app/src/main/res/drawable-nodpi/badge_chelsea.png" alt="">
+              <span class="fx">H · CHE vs ARS</span>
+              <span class="wcd">In 2d 04h 31m</span>
+            </div>
+            <div class="wlrow"><span class="ab l" style="color:var(--wacc);font-weight:700">CHE</span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_chelsea.png" alt=""><span class="mid">21:00</span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_arsenal.png" alt=""><span class="ab">ARS</span></div>
+            <div class="wlrow"><span class="ab l">LIV</span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_liverpool.png" alt=""><span class="mid live">2 – 1</span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_manchester_city.png" alt=""><span class="ab">MCI</span></div>
+            <div class="wlrow"><span class="ab l">TOT</span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_tottenham_hotspur.png" alt=""><span class="mid live">LIVE</span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_aston_villa.png" alt=""><span class="ab">AVL</span></div>
+            <div class="wlrow"><span class="ab l">EVE</span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_everton.png" alt=""><span class="mid">23:15</span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_fulham.png" alt=""><span class="ab">FUL</span></div>
+            <div class="wmore">+2 more</div>
+          </div>
+          <div class="hs-icons">
+            <span class="ic">⚽</span><span class="ic">M</span><span class="ic">F</span><span class="ic">T</span>
+          </div>
+          <div class="hs-dock">
+            <svg><use href="#i-play"/></svg><svg><use href="#i-msg"/></svg><svg><use href="#i-cam"/></svg><svg><use href="#i-cal"/></svg>
+          </div>
+        </div></div>
+      </figure>
+
+      <!-- AFTER widget — 4x4 all fixtures -->
+      <figure class="phone-wrap after">
+        <figcaption class="tag tag-after mono">AFTER · 4×4 — ALL TODAY'S FIXTURES</figcaption>
+        <div class="phone"><div class="homescreen" style="height:620px">
+          <div class="hs-clock" style="font-size:34px">20:49</div>
+          <div class="hs-date">Sun, Dec 28</div>
+          <div class="wtile w-new" style="margin-top:16px">
+            <div class="whead">
+              <span class="wl">EPL MATCH CENTER</span>
+              <span class="wpill"><i></i>LIVE</span>
+              <span class="rr">↻</span>
+            </div>
+            <div class="wsub">Updated 20:45</div>
+            <div class="wrow">
+              <img class="crest" src="../app/src/main/res/drawable-nodpi/badge_chelsea.png" alt="">
+              <span class="fx">H · CHE vs ARS</span>
+              <span class="kx">Sun 28 Dec · 21:00</span>
+            </div>
+            <div class="wrow2">
+              <span class="wcd">In 2d 04h 31m</span>
+              <span class="wpos">CHE #4 · 36 pts</span>
+            </div>
+            <div class="wtoday">TODAY (WIB)</div>
+            <div class="wlrow"><span class="ab l" style="color:var(--wacc);font-weight:700">CHE</span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_chelsea.png" alt=""><span class="mid">21:00</span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_arsenal.png" alt=""><span class="ab">ARS</span></div>
+            <div class="wlrow"><span class="ab l">LIV</span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_liverpool.png" alt=""><span class="mid live">2 – 1</span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_manchester_city.png" alt=""><span class="ab">MCI</span></div>
+            <div class="wlrow"><span class="ab l">TOT</span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_tottenham_hotspur.png" alt=""><span class="mid live">LIVE</span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_aston_villa.png" alt=""><span class="ab">AVL</span></div>
+            <div class="wlrow"><span class="ab l">EVE</span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_everton.png" alt=""><span class="mid">23:15</span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_fulham.png" alt=""><span class="ab">FUL</span></div>
+            <div class="wlrow"><span class="ab l">BOU</span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_bournemouth.png" alt=""><span class="mid">01:30</span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_newcastle_united.png" alt=""><span class="ab">NEW</span></div>
+            <div class="wlrow"><span class="ab l">BHA</span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_brighton.png" alt=""><span class="mid">04:00</span><img class="crest" src="../app/src/main/res/drawable-nodpi/badge_nottingham_forest.png" alt=""><span class="ab">NFO</span></div>
+          </div>
+          <div class="hs-icons" style="padding-bottom:12px">
+            <span class="ic">⚽</span><span class="ic">M</span><span class="ic">F</span><span class="ic">T</span>
+          </div>
+          <div class="hs-dock">
+            <svg><use href="#i-play"/></svg><svg><use href="#i-msg"/></svg><svg><use href="#i-cam"/></svg><svg><use href="#i-cal"/></svg>
+          </div>
+        </div></div>
+      </figure>
+    </div>
+  </section>
+
+  <!-- BOARD E — TOKENS -->
+  <section class="board">
+    <header class="board-head">
+      <span class="idx mono">E</span><h2>Design tokens</h2>
+      <div class="deltas mono">
+        <span><b>+</b> muted 7.7:1 · accent 7.5:1</span>
+        <span class="minus"><b>−</b> 5 retired colors</span>
+      </div>
+    </header>
+    <div class="tokens">
+      <div class="tok-card">
+        <h3 class="mono">PALETTE</h3>
+        <div class="pal-row">
+          <span class="lbl">BEFORE</span>
+          <div class="swatches">
+            <div class="sw"><div class="c" style="background:#050A14"></div><div class="nm">bg</div><div class="hx">#050A14</div></div>
+            <div class="sw"><div class="c" style="background:#0C1524"></div><div class="nm">surface</div><div class="hx">#0C1524</div></div>
+            <div class="sw"><div class="c" style="background:#1B2B44"></div><div class="nm">high</div><div class="hx">#1B2B44</div></div>
+            <div class="sw"><div class="c" style="background:#4D8DFF"></div><div class="nm">accent</div><div class="hx">#4D8DFF</div></div>
+            <div class="sw"><div class="c" style="background:#8CA0BF"></div><div class="nm">muted</div><div class="hx">#8CA0BF</div></div>
+            <div class="sw"><div class="c" style="background:#FF4D5E"></div><div class="nm">live</div><div class="hx">#FF4D5E</div></div>
+            <div class="sw"><div class="c" style="background:#3DDC97"></div><div class="nm">green</div><div class="hx">#3DDC97</div></div>
+          </div>
+        </div>
+        <div class="pal-row">
+          <span class="lbl">AFTER</span>
+          <div class="swatches">
+            <div class="sw"><div class="c" style="background:#060B16"></div><div class="nm">bg</div><div class="hx">#060B16</div></div>
+            <div class="sw"><div class="c" style="background:#0E1626"></div><div class="nm">surface</div><div class="hx">#0E1626</div></div>
+            <div class="sw"><div class="c" style="background:#1D2B45"></div><div class="nm">high</div><div class="hx">#1D2B45</div></div>
+            <div class="sw"><div class="c" style="background:#6EA8FF"></div><div class="nm">accent</div><div class="hx">#6EA8FF</div></div>
+            <div class="sw"><div class="c" style="background:#9AAAC6"></div><div class="nm">muted</div><div class="hx">#9AAAC6</div></div>
+            <div class="sw"><div class="c" style="background:#FF5C6E"></div><div class="nm">live</div><div class="hx">#FF5C6E</div></div>
+            <div class="sw"><div class="c" style="background:#FFC65C"></div><div class="nm">warn</div><div class="hx">#FFC65C</div></div>
+          </div>
+        </div>
+        <div class="type-spec">
+          <div class="t">Match Center</div>
+          <div class="d">headlines & titles: SemiBold — set once in Typography(), never per-screen</div>
+        </div>
+      </div>
+      <div class="tok-card">
+        <h3 class="mono">CORNER RADII</h3>
+        <div class="radii">
+          <div class="rad"><div class="box" style="border-radius:8px"></div><span class="dp">8 · xs</span></div>
+          <div class="rad"><div class="box" style="border-radius:10px"></div><span class="dp">10 · sm</span></div>
+          <div class="rad"><div class="box" style="border-radius:14px"></div><span class="dp">14 · md</span></div>
+          <div class="rad"><div class="box" style="border-radius:16px"></div><span class="dp">16 · lg</span></div>
+          <div class="rad"><div class="box" style="border-radius:24px"></div><span class="dp">24 · xl</span></div>
+        </div>
+        <div class="type-spec">
+          <div class="d">retired ad-hoc radii: 12 · 20 · 22 dp<br>M3 Shapes carried app-wide via MaterialTheme(shapes)</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="foot mono">
+    <span>EPL MATCH CENTER · QUIET MODERN REDESIGN · 2026-12-26</span>
+    <span>NOTE: mockup data illustrative · crests © TheSportsDB (bundled in app)</span>
+  </footer>
+</div>
+
+<script>
+  const sw = document.querySelectorAll('.mode-switch button');
+  sw.forEach(b => b.addEventListener('click', () => {
+    sw.forEach(x => x.classList.toggle('on', x === b));
+    document.body.dataset.mode = b.dataset.m;
+  }));
+</script>
+</body>
+</html>

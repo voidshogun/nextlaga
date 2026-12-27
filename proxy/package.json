@@ -1,0 +1,16 @@
+{
+  "name": "epl-caching-proxy",
+  "version": "1.0.0",
+  "description": "Express.js caching proxy between EPL Match Center (Android) and ESPN's public soccer API",
+  "main": "server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}
