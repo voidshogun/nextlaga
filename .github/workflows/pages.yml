@@ -31,6 +31,9 @@ jobs:
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
+        with:
+          # Enable Pages on the repo automatically if not already enabled
+          enablement: true
 
       # The site is fully static (index.html + assets + APK) — no build step.
       - name: Upload site artifact
