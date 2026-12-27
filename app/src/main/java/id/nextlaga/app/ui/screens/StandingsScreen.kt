@@ -151,7 +151,7 @@ class StandingsViewModel(application: Application) : RefreshableViewModel(applic
 }
 
 @Composable
-fun StandingsScreen(viewModel: StandingsViewModel = viewModel()) {
+fun StandingsScreen(viewModel: StandingsViewModel = viewModel(), initialLeagueId: String? = null) {
     val snapshot by viewModel.snapshot.collectAsState()
     val favoriteTeamId by viewModel.favoriteTeamId.collectAsState()
     val league by viewModel.league.collectAsState()
@@ -163,6 +163,11 @@ fun StandingsScreen(viewModel: StandingsViewModel = viewModel()) {
 
     val snap = snapshot
     val hasGroups = snap?.hasMultipleGroups == true
+
+    // Widget deep link: pre-select the league the standings widget points at.
+    LaunchedEffect(initialLeagueId) {
+        initialLeagueId?.let { viewModel.selectLeague(it) }
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),

@@ -3,4 +3,8 @@
     <string name="widget_description">Jadwal, skor live, dan klub favorit Anda di 14 kompetisi.</string>
     <string name="widget_no_data">Buka aplikasi untuk memuat data pertandingan terbaru.</string>
     <string name="widget_live_unavailable">Skor live tidak tersedia</string>
+    <string name="widget_standings_label">NextLaga Klasemen</string>
+    <string name="widget_standings_description">Klasemen kontekstual di sekitar klub Anda.</string>
+    <string name="widget_countdown_label">NextLaga Hitung Mundur</string>
+    <string name="widget_countdown_description">Laga berikutnya klub Anda dengan alarm sekali ketuk.</string>
 </resources>

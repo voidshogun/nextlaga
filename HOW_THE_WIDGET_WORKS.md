@@ -4,6 +4,8 @@ The home-screen widget is the smallest surface of the app and the one that never
 
 For the wider app architecture see [HOW_IT_WORKS.md](HOW_IT_WORKS.md).
 
+> Since v2.1 the widget suite has three providers: the primary **Match Center** widget (4x2/4x3/4x4 bento), a **Standings** widget (4x2, live contextual table) and a **Countdown** widget (2x2, next-match + 1-tap alarm). See section 12.
+
 ---
 
 ## 1. The three moving parts
@@ -137,3 +139,21 @@ The widget palette is hardcoded to the app's "Quiet Modern" look so it renders i
 | `res/xml/nextlaga_widget_info.xml` | placement metadata, resize modes, description |
 | `data/local/CacheStore.kt` | the JSON caches the widget reads (today/standings/summary/…) |
 | `res/drawable-nodpi/badge_*.png` | bundled club crests (first link of the crest chain) |
+
+## 12. The v2.1 widget suite: standings + countdown
+
+Since v2.1 the updater re-renders **three** providers after every refresh cycle. Both companions follow the same contract as the primary widget: cache-only reads, WIB everywhere, and per-instance state in `PreferencesGlanceStateDefinition`.
+
+### NextLagaStandingsWidget (4x2)
+
+- **League cycle:** the header shows the NL monogram, the league label, and `<` / `>` buttons backed by `CycleStandingsLeagueAction`. The selected league slug is stored per widget instance (`stringPreferencesKey("standings_league")`, defaulting to the favorite club's league), and every followed league's cached table is pre-loaded into the snapshot so cycling works offline.
+- **Contextual window:** if the favorite club is in the selected table, the 5-row window is centered on it (2 above, the favorite highlighted in green, 2 below, clamped at the table edges); otherwise rows 1-5. At >= 240dp height the window widens to 10 rows.
+- **Live rank delta:** cached live matches with scores add +3/+1 projected points, the table is re-sorted locally, and `current rank - projected rank` becomes a green `▲` (climbing) or red `▼` (falling) arrow - no network in the widget process.
+- **Zone bars:** each row's 2.5dp left accent maps the provider's qualification text: Champions -> UCL blue `#3B82F6`, Europa -> amber `#F59E0B`, Relegation -> red `#FF5C6E`, else transparent.
+- **Tap** opens MainActivity straight to the Table screen with the selected league pre-selected (`EXTRA_STANDINGS_LEAGUE`).
+
+### NextLagaCountdownWidget (2x2)
+
+- One card for the favorite club's next match: NL monogram + competition badge (`EPL · MW 18`; cups show the short code only), home/away crests with a `vs` between, and a bottom focus block that follows the match state - pre (`HH:mm WIB` + `2j 15m · W-W-D-W-W`), live (score in live red + clock), finished (final score), postponed, or the anti-spoiler states (`LIVE · HIDDEN` / `FT · TAP TO REVEAL`).
+- The `⏰` button appears when kickoff sits in the late-night WIB window (00:00-06:30) or within 24 hours; it pre-fills the system alarm 10 minutes before kickoff via `AlarmClock.ACTION_SET_ALARM` (needs `com.android.alarm.permission.SET_ALARM`).
+- Tapping anywhere opens the app. Crests go through the same bundled-badge -> proxy-cache -> abbreviation-circle chain as the primary widget.

@@ -19,7 +19,11 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -27,6 +31,11 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import id.nextlaga.app.di.ServiceLocator
+import id.nextlaga.app.domain.model.Leagues
+import id.nextlaga.app.domain.model.Match
+import id.nextlaga.app.domain.model.toDomain
+import id.nextlaga.app.ui.components.MatchdayPosterSheet
 import id.nextlaga.app.ui.screens.DashboardScreen
 import id.nextlaga.app.ui.screens.FavoriteClubScreen
 import id.nextlaga.app.ui.screens.FixturesScreen
@@ -59,10 +68,16 @@ private val bottomDestinations = listOf(
 )
 
 @Composable
-fun NextLagaApp() {
+fun NextLagaApp(openPosterEventId: String? = null, standingsLeagueId: String? = null) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+
+    // Widget deep link: open the MatchdayPosterSheet for the shared event.
+    var posterMatch by remember { mutableStateOf<Match?>(null) }
+    LaunchedEffect(openPosterEventId) {
+        if (openPosterEventId != null) posterMatch = findPosterMatch(openPosterEventId)
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -103,7 +118,7 @@ fun NextLagaApp() {
     ) { innerPadding ->
         NavHost(
             navController = navController,
-            startDestination = Routes.DASHBOARD,
+            startDestination = if (standingsLeagueId != null) Routes.STANDINGS else Routes.DASHBOARD,
             modifier = Modifier.padding(innerPadding),
         ) {
             composable(Routes.DASHBOARD) {
@@ -117,7 +132,7 @@ fun NextLagaApp() {
                 FixturesScreen()
             }
             composable(Routes.STANDINGS) {
-                StandingsScreen()
+                StandingsScreen(initialLeagueId = standingsLeagueId)
             }
             composable(Routes.FAVORITE) {
                 FavoriteClubScreen()
@@ -130,4 +145,33 @@ fun NextLagaApp() {
             }
         }
     }
+
+    posterMatch?.let { match ->
+        MatchdayPosterSheet(match = match, onDismiss = { posterMatch = null })
+    }
+}
+
+/**
+ * Locates the poster event in the local caches (favorite feed, combined
+ * multi-league feed, then every league's today/full-schedule caches) so the
+ * widget's share deep link can open the sheet without a network round-trip.
+ */
+private suspend fun findPosterMatch(eventId: String): Match? {
+    val gameId = "espn-$eventId"
+    val repository = ServiceLocator.repository
+
+    val quick = listOf(
+        repository.cachedFavoriteMatches()?.matches.orEmpty(),
+        repository.cachedMultiToday()?.matches.orEmpty(),
+    )
+    quick.firstNotNullOfOrNull { cache -> cache.firstOrNull { it.toDomain()?.gameId == gameId }?.toDomain() }
+        ?.let { return it }
+
+    for (league in Leagues.ALL) {
+        repository.cachedTodayWindow(league.id)?.matches.orEmpty()
+            .firstOrNull { it.toDomain()?.gameId == gameId }?.toDomain()?.let { return it }
+        repository.cachedFullSchedule(league.id)?.envelope?.matches.orEmpty()
+            .firstOrNull { it.toDomain()?.gameId == gameId }?.toDomain()?.let { return it }
+    }
+    return null
 }

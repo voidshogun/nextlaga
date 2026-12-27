@@ -8,4 +8,8 @@
     <string name="default_favorite_team_name">Chelsea</string>
     <string name="widget_no_data">Open the app to load the latest match data.</string>
     <string name="widget_live_unavailable">Live scores unavailable</string>
+    <string name="widget_standings_label">NextLaga Table</string>
+    <string name="widget_standings_description">Live contextual standings around your club.</string>
+    <string name="widget_countdown_label">NextLaga Countdown</string>
+    <string name="widget_countdown_description">Your club\'s next match with a one-tap alarm.</string>
 </resources>

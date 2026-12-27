@@ -2,11 +2,13 @@ package id.nextlaga.app.widget
 
 import android.content.Context
 import androidx.glance.appwidget.updateAll
-import id.nextlaga.app.widget.NextLagaWidget
 
-/** Triggers a re-render of every placed EPL Match Center widget. */
+/** Triggers a re-render of every placed NextLaga widget. */
 object NextLagaWidgetUpdater {
     suspend fun updateAll(context: Context) {
-        runCatching { NextLagaWidget().updateAll(context.applicationContext) }
+        val app = context.applicationContext
+        runCatching { NextLagaWidget().updateAll(app) }
+        runCatching { NextLagaStandingsWidget().updateAll(app) }
+        runCatching { NextLagaCountdownWidget().updateAll(app) }
     }
 }
