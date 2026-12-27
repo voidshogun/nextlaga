@@ -119,6 +119,8 @@ proxy/                    Express.js caching proxy (Node ESM, package nextlaga-p
 
 Long-press the home screen → Widgets → *NextLaga* → drag to a **4×2** slot. The compact layout (next match, countdown, position) is tuned for that wide-short shape. Resize it taller and the layout adapts automatically: **4×3** adds today's fixtures below the next match, and from **4×4** upward the full fixture list for the WIB day is shown (overflow shows "+N more — resize the widget taller" instead of clipping).
 
+For the internals — tiers, data pipeline, refresh triggers, micro timeline, anti-spoiler and Rival Radar in the widget — see [HOW_THE_WIDGET_WORKS.md](HOW_THE_WIDGET_WORKS.md).
+
 ## Notes
 
 - The periodic worker interval is the Android minimum (15 minutes); exact execution can be deferred by the OS (Doze/App Standby). Manual refresh is always instant.

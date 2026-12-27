@@ -197,7 +197,7 @@ The widget uses the same pipeline but **prefetches** crests to `filesDir/espn_ba
 
 ## 10. The home-screen widget (`widget/`)
 
-A Jetpack **Glance** app widget (`NextLagaWidget` + receiver declared in the manifest, metadata in `res/xml/nextlaga_widget_info.xml`).
+A Jetpack **Glance** app widget (`NextLagaWidget` + receiver declared in the manifest, metadata in `res/xml/nextlaga_widget_info.xml`). A dedicated deep-dive lives in [HOW_THE_WIDGET_WORKS.md](HOW_THE_WIDGET_WORKS.md).
 
 - **Data:** `WidgetDataProvider.load()` re-runs the same use cases against the cache and **prefetches missing crests** (§8) — the widget never does its own networking. It composes one `WidgetData` (favorite next match, today's matches, live subset, last-updated stamp).
 - **Header:** `NEXTLAGA` wordmark plus a ↻ refresh button.
