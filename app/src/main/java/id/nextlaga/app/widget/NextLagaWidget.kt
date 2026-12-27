@@ -43,6 +43,7 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
+import androidx.glance.layout.ContentScale
 import id.nextlaga.app.R
 import id.nextlaga.app.di.ServiceLocator
 import id.nextlaga.app.domain.model.ClubBadges
@@ -590,8 +591,10 @@ private fun Header(data: WidgetData, showPosition: Boolean) {
         Image(
             provider = ImageProvider(R.drawable.nextlaga_logotype),
             contentDescription = "NextLaga",
-            modifier = GlanceModifier.defaultWeight().height(16.dp),
+            modifier = GlanceModifier.height(16.dp),
+            contentScale = ContentScale.Fit,
         )
+        Spacer(GlanceModifier.defaultWeight())
         if (showPosition) {
             data.positionEntry?.let { entry ->
                 Text(

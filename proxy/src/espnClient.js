@@ -300,8 +300,19 @@ export async function matchSummary(lg, eventId) {
   const keyEvents = (Array.isArray(data.keyEvents) ? data.keyEvents : [])
     .map((ev) => {
       const type = (ev.type && ev.type.text) || '';
-      const player = (Array.isArray(ev.athletesInvolved) && ev.athletesInvolved[0] &&
-        (ev.athletesInvolved[0].displayName || ev.athletesInvolved[0].shortName)) || null;
+      // Soccer key events carry the player in participants[0].athlete
+      // (athletesInvolved is an NFL field); shortText ("Chris Richards
+      // Yellow Card") is the last-resort fallback.
+      const athlete =
+        (Array.isArray(ev.participants) && ev.participants[0] && ev.participants[0].athlete) ||
+        (Array.isArray(ev.athletesInvolved) && ev.athletesInvolved[0]) ||
+        null;
+      const shortTextName =
+        (ev.shortText && type && String(ev.shortText).replace(type, '').trim()) || '';
+      const player =
+        (athlete && (athlete.displayName || athlete.shortName || athlete.fullName)) ||
+        (shortTextName.length > 1 ? shortTextName : null) ||
+        null;
       if (!player && !type) return null;
       return {
         minute: (ev.clock && ev.clock.displayValue) || null,

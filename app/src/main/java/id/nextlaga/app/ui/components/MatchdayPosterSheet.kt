@@ -26,6 +26,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,10 +55,16 @@ import id.nextlaga.app.ui.theme.AppSurface
 import id.nextlaga.app.ui.theme.BrandAccent
 import id.nextlaga.app.ui.theme.ChalkWhite
 import id.nextlaga.app.ui.theme.MutedText
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import java.io.File
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import java.util.concurrent.TimeUnit
 
 /**
  * 1-Tap Matchday Poster: a shareable 4:5 (1080×1350) story card for any
@@ -68,6 +80,8 @@ fun MatchdayPosterSheet(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var sharing by remember { mutableStateOf(false) }
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
@@ -86,19 +100,34 @@ fun MatchdayPosterSheet(
             )
             Spacer(Modifier.height(14.dp))
 
+            // Warm the ESPN crest disk cache while the sheet is open so the
+            // exported PNG matches the preview for clubs without a bundled
+            // badge (e.g. newly promoted sides like Ipswich).
+            LaunchedEffect(match.gameId) {
+                listOf(match.homeTeam.id, match.awayTeam.id).forEach { id ->
+                    runCatching { ensureCrestCached(context, id) }
+                }
+            }
+
             PosterPreview(match)
 
             Spacer(Modifier.height(16.dp))
             Button(
                 onClick = {
-                    runCatching {
-                        val file = exportPosterPng(context, match)
-                        sharePoster(context, file)
+                    if (sharing) return@Button
+                    sharing = true
+                    scope.launch {
+                        runCatching {
+                            val file = withContext(Dispatchers.IO) { exportPosterPng(context, match) }
+                            sharePoster(context, file)
+                        }
+                        sharing = false
                     }
                 },
+                enabled = !sharing,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text("Share Matchday Card")
+                Text(if (sharing) "Rendering card…" else "Share Matchday Card")
             }
             Spacer(Modifier.height(30.dp))
         }
@@ -119,13 +148,29 @@ private fun PosterPreview(match: Match) {
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
         Column {
-            Text(
-                text = listOf(league.label.uppercase(), match.leagueRound?.uppercase()).joinNotNull(" · "),
-                style = MaterialTheme.typography.labelMedium,
-                color = BrandAccent,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.sp,
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+            ) {
+                if (league.espnLogoUrl != null) {
+                    AsyncImage(
+                        model = league.espnLogoUrl,
+                        contentDescription = "${league.label} logo",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .height(18.dp)
+                            .padding(end = 7.dp),
+                    )
+                }
+                Text(
+                    text = listOf(league.label.uppercase(), match.leagueRound?.uppercase()).joinNotNull(" · "),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = BrandAccent,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 1.sp,
+                )
+            }
         }
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -214,7 +259,7 @@ private const val POSTER_W = 1080
 private const val POSTER_H = 1350
 
 /** Renders the poster to PNG in cacheDir/shared_posters/ and returns the file. */
-private fun exportPosterPng(context: Context, match: Match): File {
+private suspend fun exportPosterPng(context: Context, match: Match): File {
     val bmp = Bitmap.createBitmap(POSTER_W, POSTER_H, Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bmp)
     val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -223,16 +268,23 @@ private fun exportPosterPng(context: Context, match: Match): File {
     paint.color = 0xFF0E1013.toInt()
     canvas.drawRect(0f, 0f, POSTER_W.toFloat(), POSTER_H.toFloat(), paint)
 
-    // League + round eyebrow
+    // League + round eyebrow (official league logo + text, centered as a group)
     val league = Leagues.byId(match.leagueSlug)
+    val leagueLogo = runCatching { ensureLeagueLogoCached(context, league) }.getOrNull()
     paint.color = BrandAccent.toArgb()
     paint.textSize = 40f
     paint.typeface = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
     paint.textAlign = Paint.Align.CENTER
-    canvas.drawText(
-        listOfNotNull(league.label.uppercase(), match.leagueRound?.uppercase()).joinToString(" · "),
-        POSTER_W / 2f, 150f, paint,
-    )
+    val eyebrow = listOfNotNull(league.label.uppercase(), match.leagueRound?.uppercase()).joinToString(" · ")
+    val eyebrowW = paint.measureText(eyebrow)
+    val logoSize = if (leagueLogo != null) 46f else 0f
+    val logoGap = if (leagueLogo != null) 16f else 0f
+    var eyebrowX = (POSTER_W - (logoSize + logoGap + eyebrowW)) / 2f
+    leagueLogo?.let {
+        canvas.drawBitmap(it, null, RectF(eyebrowX, 110f, eyebrowX + logoSize, 156f), paint)
+    }
+    eyebrowX += logoSize + logoGap
+    canvas.drawText(eyebrow, eyebrowX + eyebrowW / 2f, 150f, paint)
 
     // Crests (bundled badge → proxy-cached ESPN crest → abbreviation circle)
     val homeBmp = crestBitmap(context, match.homeTeam.id, match.homeTeam.name)
@@ -287,19 +339,73 @@ private fun exportPosterPng(context: Context, match: Match): File {
     return file
 }
 
-/** Bundled badge → proxy-cached ESPN crest file → null. */
-private fun crestBitmap(context: Context, teamId: String, name: String): Bitmap? {
+/** Bundled badge → proxy-cached ESPN crest (disk file, else a 4 s download) → null. */
+private suspend fun crestBitmap(context: Context, teamId: String, name: String): Bitmap? {
     ClubBadges.badgeFor(teamId, name)?.let { resId ->
         return androidx.core.content.ContextCompat.getDrawable(context, resId)?.toBitmap()
     }
     if (teamId.matches(Regex("\\d+"))) {
-        val file = File(File(context.filesDir, "espn_badges"), "$teamId.png")
-        if (file.exists() && file.length() > 1_000L) {
-            return BitmapFactory.decodeFile(file.absolutePath)
-        }
+        ensureCrestCached(context, teamId)?.let { return it }
     }
     return null
 }
+
+/**
+ * Shared single-flight-style disk cache for remote PNGs (team crests, league
+ * logos): filesDir/espn_badges/<file>, downloading once when missing or
+ * truncated. Returns the decoded bitmap, or null when offline/404.
+ */
+private suspend fun cachedRemoteBitmap(
+    context: Context,
+    url: String?,
+    file: File,
+    timeoutSecs: Long = 8,
+): Bitmap? =
+    withContext(Dispatchers.IO) {
+        if (url == null) return@withContext null
+        if (!file.exists() || file.length() <= 1_000L) {
+            runCatching {
+                val client = OkHttpClient.Builder()
+                    .connectTimeout(timeoutSecs, TimeUnit.SECONDS)
+                    .readTimeout(timeoutSecs, TimeUnit.SECONDS)
+                    .build()
+                client.newCall(
+                    Request.Builder()
+                        .url(url)
+                        .header("User-Agent", "nextlaga-android/2.0.1")
+                        .build(),
+                ).execute().use { resp ->
+                    if (resp.isSuccessful) {
+                        val bytes = resp.body?.bytes()
+                        if (bytes != null && bytes.size > 1_000) file.writeBytes(bytes)
+                    }
+                }
+            }
+        }
+        if (file.exists() && file.length() > 1_000L) BitmapFactory.decodeFile(file.absolutePath) else null
+    }
+
+/**
+ * The proxy's disk-cached ESPN crest PNG (filesDir/espn_badges/<id>.png),
+ * downloading it once through GET /api/football/logo/<id> when the file is
+ * missing — so exported posters carry real crests for every club, matching
+ * the Compose preview (which streams the same URL through Coil).
+ */
+private suspend fun ensureCrestCached(context: Context, teamId: String): Bitmap? =
+    withContext(Dispatchers.IO) {
+        if (!teamId.matches(Regex("\\d+"))) return@withContext null
+        val dir = File(context.filesDir, "espn_badges")
+        if (!dir.exists()) dir.mkdirs()
+        cachedRemoteBitmap(context, ClubBadges.espnCrestUrl(teamId), File(dir, "$teamId.png"))
+    }
+
+/** The league's official ESPN logo (filesDir/espn_badges/league_<slug>.png). */
+private suspend fun ensureLeagueLogoCached(context: Context, league: id.nextlaga.app.domain.model.League): Bitmap? =
+    withContext(Dispatchers.IO) {
+        val dir = File(context.filesDir, "espn_badges")
+        if (!dir.exists()) dir.mkdirs()
+        cachedRemoteBitmap(context, league.espnLogoUrl, File(dir, "league_${league.id.replace(".", "_")}.png"))
+    }
 
 private fun abbreviationCircle(canvas: Canvas, cx: Float, cy: Float, name: String, paint: Paint) {
     paint.color = 0xFF1B2127.toInt()

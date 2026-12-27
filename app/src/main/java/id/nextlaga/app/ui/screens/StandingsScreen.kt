@@ -445,7 +445,7 @@ private fun TableRow(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         FormDots(entry.form)
                         Spacer(Modifier.width(6.dp))
-                        MomentumBadge(entry.momentum)
+                        MomentumBadge(entry.momentum, compact = true)
                     }
                 }
                 CellText(entry.played.toString(), 26.dp)

@@ -17,6 +17,9 @@ import id.nextlaga.app.domain.model.StandingsSnapshot
 import id.nextlaga.app.domain.model.Team
 import id.nextlaga.app.domain.model.toDomain
 import id.nextlaga.app.domain.time.WibClock
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import java.time.Instant
 import java.time.LocalTime
@@ -97,6 +100,27 @@ class GetUpcomingFixturesUseCase(
                 .mapNotNull { it.toDomain() }
                 .filter { it.kickoffUtc != null && it.kickoffUtc!! > now && it.kickoffUtc!! <= horizon }
                 .let { all += it }
+        }
+
+        // The real 7-day window lives in the full-season schedules (today
+        // caches only cover today). Cache-first per league; a missing cache
+        // is fetched on demand (12 h TTL, parallel across leagues).
+        val fullSnapshots = coroutineScope {
+            followed.sorted().map { leagueId ->
+                async {
+                    runCatching {
+                        repository.cachedFullSchedule(leagueId)?.envelope?.toDomain(leagueId)
+                            ?: repository.fullSeason(leagueId)?.first?.envelope?.toDomain(leagueId)
+                    }.getOrNull()
+                }
+            }.awaitAll()
+        }
+        fullSnapshots.forEach { snap ->
+            snap?.rounds.orEmpty().forEach { round ->
+                all += round.matches.filter {
+                    it.kickoffUtc != null && it.kickoffUtc!! > now && it.kickoffUtc!! <= horizon
+                }
+            }
         }
 
         val matches = all.distinctBy { it.gameId }
